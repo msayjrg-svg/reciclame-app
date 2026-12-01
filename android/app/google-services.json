@@ -14,6 +14,14 @@
       },
       "oauth_client": [
         {
+          "client_id": "1039349557314-5ep00o04td7hbp6b8be1oh3i112d1vj0.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "cl.reciclame.app",
+            "certificate_hash": "b3b61920be9ba9fdd9c0088557e2eebe1dae49a2"
+          }
+        },
+        {
           "client_id": "1039349557314-s1lduh5pfugdm032va4gnrai0dh9fjoa.apps.googleusercontent.com",
           "client_type": 3
         }
@@ -29,6 +37,13 @@
             {
               "client_id": "1039349557314-s1lduh5pfugdm032va4gnrai0dh9fjoa.apps.googleusercontent.com",
               "client_type": 3
+            },
+            {
+              "client_id": "1039349557314-4l2ceoto7kb6rjijd9btfq638kmiluc6.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "cl.reciclame.app"
+              }
             }
           ]
         }
