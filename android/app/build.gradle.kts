@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
@@ -12,9 +14,9 @@ if (file("google-services.json").exists()) {
 
 // Firma: android/key.properties + keystore (no se suben al repo).
 // Se usa una clave fija para que el SHA-1 registrado en Firebase no cambie.
-val keystoreProperties = java.util.Properties().apply {
+val keystoreProperties = Properties().apply {
     val f = rootProject.file("key.properties")
-    if (f.exists()) f.inputStream().use { load(it) }
+    if (f.exists()) f.inputStream().use { stream -> load(stream) }
 }
 
 android {
