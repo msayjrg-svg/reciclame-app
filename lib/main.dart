@@ -5,12 +5,11 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'app/app.dart';
+import 'firebase_options.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  // En Android/iOS la configuración se lee de google-services.json y
-  // GoogleService-Info.plist.
-  await Firebase.initializeApp();
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
   // RF-08: caché local sin límite para trabajar sin señal.
   FirebaseFirestore.instance.settings = const Settings(
     persistenceEnabled: true,

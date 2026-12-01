@@ -1,0 +1,39 @@
+{
+  "project_info": {
+    "project_number": "1039349557314",
+    "project_id": "reciclame-bcea2",
+    "storage_bucket": "reciclame-bcea2.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1039349557314:android:36403b392c018614c525db",
+        "android_client_info": {
+          "package_name": "cl.reciclame.app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "1039349557314-s1lduh5pfugdm032va4gnrai0dh9fjoa.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAtMhOKUDLPKasLAReXSIL8PaiQ-GBw6DQ"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "1039349557314-s1lduh5pfugdm032va4gnrai0dh9fjoa.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

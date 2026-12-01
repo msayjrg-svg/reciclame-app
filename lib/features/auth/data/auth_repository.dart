@@ -1,9 +1,11 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
 import '../../../core/firebase/firebase_providers.dart';
+import '../../../firebase_options.dart';
 import '../../profile/domain/user_profile.dart';
 import '../domain/user_role.dart';
 
@@ -47,7 +49,12 @@ class AuthRepository {
   Future<void> signInWithGoogle() async {
     final google = GoogleSignIn.instance;
     if (!_googleReady) {
-      await google.initialize();
+      await google.initialize(
+        clientId: defaultTargetPlatform == TargetPlatform.iOS
+            ? GoogleClientIds.ios
+            : null,
+        serverClientId: GoogleClientIds.server,
+      );
       _googleReady = true;
     }
     final account = await google.authenticate();
