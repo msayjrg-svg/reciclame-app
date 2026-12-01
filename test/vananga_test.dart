@@ -1,0 +1,14 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:reciclame/features/assistant/domain/vananga.dart';
+
+void main() {
+  test('responde gracias con Maururu', () {
+    expect(vanangaReply('¿Cómo se dice gracias?'), contains('Maururu'));
+  });
+  test('ignora tildes y signos', () {
+    expect(vanangaReply('QUÉ SIGNIFICA MOANA'), contains('Océano'));
+  });
+  test('responde algo útil si no sabe', () {
+    expect(vanangaReply('xyz'), contains('aprendiendo'));
+  });
+}

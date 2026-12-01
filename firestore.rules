@@ -1,71 +1,138 @@
 rules_version = '2';
 
-// Reglas iniciales (etapa 0). El rol viaja como custom claim `role`
-// (resident | tourist | municipal), asignado solo por Cloud Functions.
-// Principio: el cliente NUNCA escribe puntos; solo crea registros inmutables.
+// Reglas de Recíclame para el plan gratuito Spark (sin Cloud Functions).
+//
+// El rol se guarda en usuarios/{uid}.rol. La app solo puede crear perfiles
+// "resident" o "tourist"; el rol "municipal" se asigna en la consola.
+// Los puntos nunca se escriben libremente: cada cambio de saldo debe ir
+// acompañado, en la misma escritura, del registro o canje que lo justifica.
 service cloud.firestore {
   match /databases/{database}/documents {
-    function signedIn() { return request.auth != null; }
-    function role() { return request.auth.token.role; }
-    function isMunicipal() { return signedIn() && role() == 'municipal'; }
-    function isResident() { return signedIn() && role() == 'resident'; }
-    function isOwner(uid) { return signedIn() && request.auth.uid == uid; }
 
+    function signedIn() { return request.auth != null; }
+    function me() { return get(/databases/$(database)/documents/usuarios/$(request.auth.uid)).data; }
+    function isMunicipal() { return signedIn() && me().rol == 'municipal'; }
+    function isResident() { return signedIn() && me().rol == 'resident'; }
+    function isOwner(uid) { return signedIn() && request.auth.uid == uid; }
+    function rates() { return get(/databases/$(database)/documents/config/materiales).data; }
+
+    // ---------- Usuarios ----------
     match /usuarios/{uid} {
       allow read: if isOwner(uid) || isMunicipal();
-      // Puntos, nivel y rol los mantienen las Cloud Functions.
-      allow update: if isOwner(uid) && !request.resource.data.diff(resource.data)
-        .affectedKeys().hasAny(['puntos', 'nivel', 'insignias', 'rol', 'equipoId']);
+
+      allow create: if isOwner(uid)
+        && request.resource.data.rol in ['resident', 'tourist']
+        && request.resource.data.puntos == 0
+        && request.resource.data.puntosHistoricos == 0
+        && request.resource.data.kgTotal == 0
+        && request.resource.data.registros == 0;
+
+      // Datos personales: sin tocar puntos ni rol.
+      allow update: if isOwner(uid) && !request.resource.data.diff(resource.data).affectedKeys()
+        .hasAny(['rol', 'puntos', 'puntosHistoricos', 'kgTotal', 'registros',
+                 'kgPorMaterial', 'ultimoRegistroId', 'ultimoCanjeId']);
+
+      // Suma por reciclaje: debe crearse el registro en el mismo batch.
+      allow update: if isOwner(uid) && validRecyclingUpdate(uid);
+
+      // Descuento por canje: debe crearse el canje en la misma transacción.
+      allow update: if isOwner(uid) && validRedemptionUpdate();
+
+      // La municipalidad puede corregir saldos (p. ej. devolver un canje rechazado).
+      allow update: if isMunicipal();
     }
 
-    // RF-08: documentos inmutables con ID generado en el teléfono.
+    function validRecyclingUpdate(uid) {
+      let before = resource.data;
+      let after = request.resource.data;
+      let rid = after.ultimoRegistroId;
+      let path = /databases/$(database)/documents/registros_reciclaje/$(rid);
+      let rec = getAfter(path).data;
+      return rid != before.get('ultimoRegistroId', '')
+        && !exists(path)
+        && rec.uid == uid
+        && after.rol == before.rol
+        && after.puntos == before.puntos + rec.puntos
+        && after.puntosHistoricos == before.puntosHistoricos + rec.puntos
+        && after.registros == before.registros + 1
+        && after.diff(before).affectedKeys().hasOnly(
+             ['puntos', 'puntosHistoricos', 'kgTotal', 'registros', 'kgPorMaterial', 'ultimoRegistroId']);
+    }
+
+    function validRedemptionUpdate() {
+      let before = resource.data;
+      let after = request.resource.data;
+      let cid = after.ultimoCanjeId;
+      let path = /databases/$(database)/documents/canjes/$(cid);
+      let canje = getAfter(path).data;
+      return cid != before.get('ultimoCanjeId', '')
+        && !exists(path)
+        && canje.uid == request.auth.uid
+        && after.puntos == before.puntos - canje.costo
+        && after.puntos >= 0
+        && after.diff(before).affectedKeys().hasOnly(['puntos', 'ultimoCanjeId']);
+    }
+
+    // ---------- Registros de reciclaje (RF-08): inmutables ----------
     match /registros_reciclaje/{id} {
-      allow read: if isOwner(resource.data.uid) || isMunicipal();
+      allow read: if (signedIn() && resource.data.uid == request.auth.uid) || isMunicipal();
       allow create: if isResident()
         && request.resource.data.uid == request.auth.uid
+        && request.resource.data.material in ['glass', 'plastic', 'paper', 'aluminum', 'organic']
         && request.resource.data.kg is number
         && request.resource.data.kg > 0 && request.resource.data.kg <= 50
-        && request.resource.data.material in ['glass', 'plastic', 'paper', 'aluminum', 'organic']
-        && !('puntos' in request.resource.data);
+        && request.resource.data.puntos is int
+        // Puntos = kg × tasa del material (tolerancia por redondeo).
+        && math.abs(request.resource.data.puntos
+             - request.resource.data.kg * rates().get(request.resource.data.material, 0)) <= 0.51;
       allow update, delete: if false;
     }
 
+    // ---------- Configuración (puntos por kg) ----------
+    match /config/{doc} {
+      allow read: if signedIn();
+      allow write: if isMunicipal();
+    }
+
+    // ---------- Recompensas y canjes (RF-09) ----------
     match /recompensas/{id} {
       allow read: if signedIn();
       allow write: if isMunicipal();
     }
 
-    // Los canjes se crean mediante una función callable que valida el saldo.
     match /canjes/{id} {
-      allow read: if isOwner(resource.data.uid) || isMunicipal();
+      allow read: if (signedIn() && resource.data.uid == request.auth.uid) || isMunicipal();
+      allow create: if isResident()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.estado == 'pendiente'
+        && get(/databases/$(database)/documents/recompensas/$(request.resource.data.recompensaId)).data.activa == true
+        && request.resource.data.costo ==
+             get(/databases/$(database)/documents/recompensas/$(request.resource.data.recompensaId)).data.costo
+        && getAfter(/databases/$(database)/documents/usuarios/$(request.auth.uid)).data.ultimoCanjeId == id;
       allow update: if isMunicipal();
+      allow delete: if false;
     }
 
+    // ---------- Retiros a domicilio ----------
+    match /solicitudes_retiro/{id} {
+      allow read: if (signedIn() && resource.data.uid == request.auth.uid) || isMunicipal();
+      allow create: if isResident()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.estado == 'pendiente'
+        && request.resource.data.fecha is timestamp;
+      allow update: if isMunicipal();
+      allow delete: if false;
+    }
+
+    // ---------- Contenido público ----------
     match /puntos_limpios/{id} {
       allow read: if true;
-      allow write: if isMunicipal();
-    }
-
-    match /solicitudes_retiro/{id} {
-      allow read: if isOwner(resource.data.uid) || isMunicipal();
-      allow create: if isResident() && request.resource.data.uid == request.auth.uid
-        && request.resource.data.estado == 'pendiente';
-      allow update: if isMunicipal();
-    }
-
-    match /equipos/{id} {
-      allow read: if signedIn();
       allow write: if isMunicipal();
     }
 
     match /contenido_educativo/{id} {
       allow read: if true;
       allow write: if isMunicipal();
-    }
-
-    match /notificaciones/{id} {
-      allow read: if isOwner(resource.data.uid) || isMunicipal();
-      allow write: if false;
     }
   }
 }

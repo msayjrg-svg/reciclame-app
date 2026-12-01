@@ -2,80 +2,137 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../features/auth/application/session_controller.dart';
+import '../features/admin/presentation/admin_screen.dart';
+import '../features/assistant/presentation/vananga_screen.dart';
+import '../features/auth/data/auth_repository.dart';
+import '../features/auth/domain/user_role.dart';
+import '../features/auth/presentation/login_screen.dart';
 import '../features/auth/presentation/profile_selection_screen.dart';
+import '../features/auth/presentation/register_screen.dart';
 import '../features/auth/presentation/welcome_screen.dart';
+import '../features/education/presentation/education_screen.dart';
 import '../features/home/presentation/dashboard_screen.dart';
 import '../features/home/presentation/home_shell.dart';
-import '../features/home/presentation/placeholder_screen.dart';
+import '../features/map/presentation/map_screen.dart';
+import '../features/pickup/presentation/pickup_screen.dart';
+import '../features/profile/presentation/profile_screen.dart';
+import '../features/recycling/presentation/history_screen.dart';
+import '../features/recycling/presentation/register_recycling_screen.dart';
+import '../features/rewards/presentation/rewards_screen.dart';
 
+class _Splash extends StatelessWidget {
+  const _Splash();
+  @override
+  Widget build(BuildContext context) =>
+      const Scaffold(body: Center(child: CircularProgressIndicator()));
+}
+
+/// Rutas con control de acceso por perfil (RBAC).
 final routerProvider = Provider<GoRouter>((ref) {
   final refresh = ValueNotifier(0);
-  ref.listen(sessionProvider, (_, _) => refresh.value++);
+  ref.listen(authStateProvider, (_, _) => refresh.value++);
+  ref.listen(currentProfileProvider, (_, _) => refresh.value++);
   ref.onDispose(refresh.dispose);
 
+  const publicRoutes = {'/', '/ingresar', '/registro'};
+  const residentOnly = [
+    '/inicio/registrar',
+    '/inicio/historial',
+    '/inicio/recompensas',
+    '/inicio/retiro',
+  ];
+
   return GoRouter(
-    initialLocation: '/',
+    initialLocation: '/cargando',
     refreshListenable: refresh,
     redirect: (context, state) {
-      final role = ref.read(sessionProvider);
+      final auth = ref.read(authStateProvider);
+      final profile = ref.read(currentProfileProvider);
       final loc = state.matchedLocation;
-      final public = loc == '/' || loc == '/perfil';
-      if (role == null) return public ? null : '/';
-      if (public) return role.canAdminister ? '/admin' : '/inicio';
-      // RBAC: solo funcionarios entran al panel; ellos no usan la app ciudadana.
-      if (loc.startsWith('/admin') != role.canAdminister) {
-        return role.canAdminister ? '/admin' : '/inicio';
+      if (auth.isLoading) return loc == '/cargando' ? null : '/cargando';
+      if (auth.value == null) return publicRoutes.contains(loc) ? null : '/';
+      if (profile.isLoading && !profile.hasValue) {
+        return loc == '/cargando' ? null : '/cargando';
+      }
+      final p = profile.value;
+      if (p == null) return loc == '/perfil' ? null : '/perfil';
+      final home = p.role == UserRole.municipal ? '/admin' : '/inicio';
+      if (publicRoutes.contains(loc) ||
+          loc == '/perfil' ||
+          loc == '/cargando') {
+        return home;
+      }
+      if (loc.startsWith('/admin') != (p.role == UserRole.municipal)) {
+        return home;
+      }
+      if (p.role != UserRole.resident && residentOnly.any(loc.startsWith)) {
+        return '/inicio';
       }
       return null;
     },
     routes: [
+      GoRoute(path: '/cargando', builder: (_, _) => const _Splash()),
       GoRoute(path: '/', builder: (_, _) => const WelcomeScreen()),
+      GoRoute(path: '/ingresar', builder: (_, _) => const LoginScreen()),
+      GoRoute(path: '/registro', builder: (_, _) => const RegisterScreen()),
       GoRoute(
         path: '/perfil',
         builder: (_, _) => const ProfileSelectionScreen(),
       ),
-      GoRoute(
-        path: '/admin',
-        builder: (_, _) => const PlaceholderScreen(
-          title: 'Panel Municipal',
-          stage: 'etapa 7',
-          showSignOut: true,
-        ),
-      ),
+      GoRoute(path: '/admin', builder: (_, _) => const AdminScreen()),
+      GoRoute(path: '/vananga', builder: (_, _) => const VanangaScreen()),
       StatefulShellRoute.indexedStack(
         builder: (_, _, shell) => HomeShell(shell: shell),
         branches: [
-          _branch('/inicio', const DashboardScreen()),
-          _branch(
-            '/mapa',
-            const PlaceholderScreen(title: 'Puntos limpios', stage: 'etapa 5'),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/inicio',
+                builder: (_, _) => const DashboardScreen(),
+                routes: [
+                  GoRoute(
+                    path: 'registrar',
+                    builder: (_, _) => const RegisterRecyclingScreen(),
+                  ),
+                  GoRoute(
+                    path: 'historial',
+                    builder: (_, _) => const HistoryScreen(),
+                  ),
+                  GoRoute(
+                    path: 'recompensas',
+                    builder: (_, _) => const RewardsScreen(),
+                  ),
+                  GoRoute(
+                    path: 'retiro',
+                    builder: (_, _) => const PickupScreen(),
+                  ),
+                ],
+              ),
+            ],
           ),
-          _branch(
-            '/comunidad',
-            const PlaceholderScreen(title: 'Comunidad', stage: 'etapa 6'),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(path: '/mapa', builder: (_, _) => const MapScreen()),
+            ],
           ),
-          _branch(
-            '/educacion',
-            const PlaceholderScreen(
-              title: 'Aprende y cuida Rapa Nui',
-              stage: 'etapa 5',
-            ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/educacion',
+                builder: (_, _) => const EducationScreen(),
+              ),
+            ],
           ),
-          _branch(
-            '/cuenta',
-            const PlaceholderScreen(
-              title: 'Perfil',
-              stage: 'etapa 1',
-              showSignOut: true,
-            ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/cuenta',
+                builder: (_, _) => const ProfileScreen(),
+              ),
+            ],
           ),
         ],
       ),
     ],
   );
 });
-
-StatefulShellBranch _branch(String path, Widget screen) => StatefulShellBranch(
-  routes: [GoRoute(path: path, builder: (_, _) => screen)],
-);

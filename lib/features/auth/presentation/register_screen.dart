@@ -1,0 +1,112 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../core/widgets/feedback.dart';
+import '../data/auth_repository.dart';
+import '../domain/user_role.dart';
+import 'role_picker.dart';
+
+class RegisterScreen extends ConsumerStatefulWidget {
+  const RegisterScreen({super.key});
+
+  @override
+  ConsumerState<RegisterScreen> createState() => _RegisterScreenState();
+}
+
+class _RegisterScreenState extends ConsumerState<RegisterScreen> {
+  final _form = GlobalKey<FormState>();
+  final _name = TextEditingController();
+  final _email = TextEditingController();
+  final _password = TextEditingController();
+  UserRole? _role;
+  bool _busy = false;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _email.dispose();
+    _password.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    if (!_form.currentState!.validate()) return;
+    if (_role == null) {
+      showSnack(context, 'Elige si eres residente o turista.');
+      return;
+    }
+    setState(() => _busy = true);
+    try {
+      await ref
+          .read(authRepositoryProvider)
+          .signUpWithEmail(
+            name: _name.text,
+            email: _email.text,
+            password: _password.text,
+            role: _role!,
+          );
+    } catch (e) {
+      if (mounted) showSnack(context, authErrorMessage(e));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Crear cuenta')),
+      body: Form(
+        key: _form,
+        child: ListView(
+          padding: const EdgeInsets.all(24),
+          children: [
+            TextFormField(
+              controller: _name,
+              textCapitalization: TextCapitalization.words,
+              decoration: const InputDecoration(labelText: 'Nombre'),
+              validator: (v) =>
+                  (v ?? '').trim().length < 2 ? 'Ingresa tu nombre' : null,
+            ),
+            const SizedBox(height: 12),
+            TextFormField(
+              controller: _email,
+              keyboardType: TextInputType.emailAddress,
+              decoration: const InputDecoration(labelText: 'Correo'),
+              validator: (v) =>
+                  (v ?? '').contains('@') ? null : 'Ingresa un correo válido',
+            ),
+            const SizedBox(height: 12),
+            TextFormField(
+              controller: _password,
+              obscureText: true,
+              decoration: const InputDecoration(labelText: 'Contraseña'),
+              validator: (v) =>
+                  (v ?? '').length < 6 ? 'Mínimo 6 caracteres' : null,
+            ),
+            const SizedBox(height: 24),
+            Text(
+              '¿Cuál es tu perfil?',
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            const SizedBox(height: 4),
+            const Text(
+              'La app adapta tu experiencia según la Ley N.º 21.070 de residencia en Rapa Nui.',
+            ),
+            const SizedBox(height: 12),
+            RolePicker(
+              selected: _role,
+              onChanged: (r) => setState(() => _role = r),
+            ),
+            const SizedBox(height: 12),
+            FilledButton(
+              onPressed: _busy ? null : _submit,
+              child: const Text('Crear cuenta'),
+            ),
+            if (_busy) const LinearProgressIndicator(),
+          ],
+        ),
+      ),
+    );
+  }
+}

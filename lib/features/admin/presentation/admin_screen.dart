@@ -1,0 +1,242 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../core/firebase/firebase_providers.dart';
+import '../../../core/widgets/feedback.dart';
+import '../../auth/data/auth_repository.dart';
+import '../../pickup/data/pickup_repository.dart';
+import '../../pickup/domain/pickup_request.dart';
+import '../../rewards/data/rewards_repository.dart';
+import '../../rewards/domain/reward.dart';
+import '../data/seed_data.dart';
+
+final _allRedemptions = StreamProvider<List<Redemption>>(
+  (ref) => ref.watch(rewardsRepositoryProvider).watchAllRedemptions(),
+);
+final _allPickups = StreamProvider<List<PickupRequest>>(
+  (ref) => ref.watch(pickupRepositoryProvider).watchAll(),
+);
+final _allRewards = StreamProvider<List<Reward>>(
+  (ref) => ref.watch(rewardsRepositoryProvider).watchRewards(onlyActive: false),
+);
+
+/// Panel municipal básico (RF-09) dentro de la app.
+class AdminScreen extends ConsumerWidget {
+  const AdminScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return DefaultTabController(
+      length: 3,
+      child: Scaffold(
+        appBar: AppBar(
+          title: const Text('Panel Municipal'),
+          actions: [
+            PopupMenuButton<String>(
+              onSelected: (v) async {
+                if (v == 'seed') {
+                  await loadSeedData(ref.read(firestoreProvider));
+                  if (context.mounted) {
+                    showSnack(context, 'Datos iniciales cargados.');
+                  }
+                } else {
+                  await ref.read(authRepositoryProvider).signOut();
+                }
+              },
+              itemBuilder: (_) => const [
+                PopupMenuItem(
+                  value: 'seed',
+                  child: Text('Cargar datos iniciales'),
+                ),
+                PopupMenuItem(value: 'logout', child: Text('Cerrar sesión')),
+              ],
+            ),
+          ],
+          bottom: const TabBar(
+            labelColor: Colors.white,
+            unselectedLabelColor: Colors.white70,
+            indicatorColor: Colors.white,
+            tabs: [
+              Tab(text: 'Canjes'),
+              Tab(text: 'Retiros'),
+              Tab(text: 'Recompensas'),
+            ],
+          ),
+        ),
+        body: const TabBarView(
+          children: [_Redemptions(), _Pickups(), _Rewards()],
+        ),
+      ),
+    );
+  }
+}
+
+class _StatusMenu extends StatelessWidget {
+  const _StatusMenu({required this.status, required this.onChanged});
+
+  final RequestStatus status;
+  final ValueChanged<RequestStatus> onChanged;
+
+  @override
+  Widget build(BuildContext context) => PopupMenuButton<RequestStatus>(
+    onSelected: onChanged,
+    itemBuilder: (_) => [
+      for (final s in RequestStatus.values)
+        PopupMenuItem(value: s, child: Text(s.label)),
+    ],
+    child: Chip(label: Text(status.label)),
+  );
+}
+
+class _Redemptions extends ConsumerWidget {
+  const _Redemptions();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final items = ref.watch(_allRedemptions).value ?? const [];
+    if (items.isEmpty) {
+      return const Center(child: Text('Sin solicitudes de canje.'));
+    }
+    return ListView(
+      children: [
+        for (final r in items)
+          ListTile(
+            title: Text(r.rewardName),
+            subtitle: Text('${r.userName ?? r.uid} · ${r.cost} pts'),
+            trailing: _StatusMenu(
+              status: r.status,
+              onChanged: (s) =>
+                  ref.read(rewardsRepositoryProvider).setStatus(r, s),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _Pickups extends ConsumerWidget {
+  const _Pickups();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final items = ref.watch(_allPickups).value ?? const [];
+    final fmt = DateFormat('EEE d MMM', 'es');
+    if (items.isEmpty) {
+      return const Center(child: Text('Sin solicitudes de retiro.'));
+    }
+    return ListView(
+      children: [
+        for (final p in items)
+          ListTile(
+            title: Text('${fmt.format(p.date)} · ${p.slot}'),
+            subtitle: Text(
+              '${p.userName ?? ''}\n${p.address} · ${p.type.label}'
+              '${p.notes.isEmpty ? '' : '\n${p.notes}'}',
+            ),
+            isThreeLine: true,
+            trailing: _StatusMenu(
+              status: p.status,
+              onChanged: (s) =>
+                  ref.read(pickupRepositoryProvider).setStatus(p.id, s),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _Rewards extends ConsumerWidget {
+  const _Rewards();
+
+  Future<void> _edit(BuildContext context, WidgetRef ref, Reward? r) async {
+    final name = TextEditingController(text: r?.name);
+    final desc = TextEditingController(text: r?.description);
+    final cost = TextEditingController(text: r?.cost.toString());
+    var active = r?.active ?? true;
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (c) => StatefulBuilder(
+        builder: (c, set) => AlertDialog(
+          title: Text(r == null ? 'Nueva recompensa' : 'Editar recompensa'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: name,
+                decoration: const InputDecoration(labelText: 'Nombre'),
+              ),
+              TextField(
+                controller: desc,
+                decoration: const InputDecoration(labelText: 'Descripción'),
+              ),
+              TextField(
+                controller: cost,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(labelText: 'Costo en puntos'),
+              ),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Disponible'),
+                value: active,
+                onChanged: (v) => set(() => active = v),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(c, false),
+              child: const Text('Cancelar'),
+            ),
+            FilledButton(
+              style: FilledButton.styleFrom(minimumSize: const Size(100, 44)),
+              onPressed: () => Navigator.pop(c, true),
+              child: const Text('Guardar'),
+            ),
+          ],
+        ),
+      ),
+    );
+    final parsed = int.tryParse(cost.text);
+    if (saved == true &&
+        name.text.trim().isNotEmpty &&
+        parsed != null &&
+        parsed > 0) {
+      await ref
+          .read(rewardsRepositoryProvider)
+          .saveReward(
+            Reward(
+              id: r?.id ?? '',
+              name: name.text.trim(),
+              description: desc.text.trim(),
+              cost: parsed,
+              active: active,
+            ),
+          );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final items = ref.watch(_allRewards).value ?? const [];
+    return Scaffold(
+      body: ListView(
+        children: [
+          for (final r in items)
+            ListTile(
+              title: Text(r.name),
+              subtitle: Text(
+                '${r.cost} pts${r.active ? '' : ' · no disponible'}',
+              ),
+              trailing: const Icon(Icons.edit),
+              onTap: () => _edit(context, ref, r),
+            ),
+        ],
+      ),
+      floatingActionButton: FloatingActionButton(
+        onPressed: () => _edit(context, ref, null),
+        child: const Icon(Icons.add),
+      ),
+    );
+  }
+}

@@ -1,22 +1,47 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../application/session_controller.dart';
+import '../../../core/widgets/feedback.dart';
+import '../data/auth_repository.dart';
 import '../domain/user_role.dart';
+import 'role_picker.dart';
 
-/// RF-01: el usuario declara su condición según la Ley N.º 21.070.
-class ProfileSelectionScreen extends ConsumerWidget {
+/// RF-01 para cuentas nuevas creadas con Google (aún sin perfil).
+class ProfileSelectionScreen extends ConsumerStatefulWidget {
   const ProfileSelectionScreen({super.key});
 
-  static const _icons = {
-    UserRole.resident: Icons.home_outlined,
-    UserRole.tourist: Icons.luggage_outlined,
-    UserRole.municipal: Icons.account_balance_outlined,
-  };
+  @override
+  ConsumerState<ProfileSelectionScreen> createState() =>
+      _ProfileSelectionScreenState();
+}
+
+class _ProfileSelectionScreenState
+    extends ConsumerState<ProfileSelectionScreen> {
+  bool _busy = false;
+
+  Future<void> _choose(UserRole role) async {
+    final repo = ref.read(authRepositoryProvider);
+    final user = repo.currentUser;
+    if (user == null) return;
+    setState(() => _busy = true);
+    try {
+      await repo.createProfile(
+        uid: user.uid,
+        name: user.displayName ?? '',
+        email: user.email ?? '',
+        role: role,
+      );
+    } catch (e) {
+      if (mounted) {
+        showSnack(context, 'No se pudo guardar el perfil. Revisa tu conexión.');
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     return Scaffold(
       body: SafeArea(
         child: ListView(
@@ -34,24 +59,12 @@ class ProfileSelectionScreen extends ConsumerWidget {
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 24),
-            for (final role in UserRole.values)
-              Card(
-                margin: const EdgeInsets.only(bottom: 14),
-                child: ListTile(
-                  key: ValueKey('perfil-${role.name}'),
-                  contentPadding: const EdgeInsets.all(16),
-                  leading: Icon(_icons[role], size: 36),
-                  title: Text(
-                    role.label,
-                    style: const TextStyle(fontWeight: FontWeight.w600),
-                  ),
-                  subtitle: Text(role.description),
-                  onTap: () {
-                    ref.read(sessionProvider.notifier).selectRole(role);
-                    context.go(role.canAdminister ? '/admin' : '/inicio');
-                  },
-                ),
-              ),
+            RolePicker(selected: null, onChanged: _busy ? (_) {} : _choose),
+            if (_busy) const LinearProgressIndicator(),
+            TextButton(
+              onPressed: () => ref.read(authRepositoryProvider).signOut(),
+              child: const Text('Usar otra cuenta'),
+            ),
           ],
         ),
       ),

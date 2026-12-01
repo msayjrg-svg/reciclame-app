@@ -49,7 +49,7 @@ class WelcomeScreen extends StatelessWidget {
                   style: FilledButton.styleFrom(
                     backgroundColor: ReciclameColors.green,
                   ),
-                  onPressed: () => context.go('/perfil'),
+                  onPressed: () => context.push('/ingresar'),
                   icon: const Icon(Icons.check),
                   label: const Text('Iniciar sesión'),
                 ),
@@ -60,7 +60,7 @@ class WelcomeScreen extends StatelessWidget {
                     foregroundColor: Colors.white,
                     side: const BorderSide(color: Colors.white54),
                   ),
-                  onPressed: () => context.go('/perfil'),
+                  onPressed: () => context.push('/registro'),
                   icon: const Icon(Icons.person_outline),
                   label: const Text('Registrarse'),
                 ),

@@ -1,43 +1,107 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
+import 'package:firebase_auth_mocks/firebase_auth_mocks.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:reciclame/app/app.dart';
 import 'package:reciclame/core/connectivity/connectivity_provider.dart';
+import 'package:reciclame/core/firebase/firebase_providers.dart';
+import 'package:reciclame/features/auth/domain/user_role.dart';
+import 'package:reciclame/features/profile/domain/user_profile.dart';
 
-Future<void> _start(WidgetTester tester) async {
+Future<FakeFirebaseFirestore> _start(
+  WidgetTester tester,
+  UserRole? role,
+) async {
+  final db = FakeFirebaseFirestore();
+  final user = MockUser(
+    uid: 'u1',
+    email: 'u@x.cl',
+    displayName: 'Ana Pakarati',
+  );
+  if (role != null) {
+    await db
+        .doc('usuarios/u1')
+        .set(
+          UserProfile.newUserData(
+            name: 'Ana Pakarati',
+            email: 'u@x.cl',
+            role: role,
+          )..['creadoEn'] = Timestamp.now(),
+        );
+  }
   await tester.pumpWidget(
     ProviderScope(
-      overrides: [isOnlineProvider.overrideWith((ref) => Stream.value(true))],
+      overrides: [
+        firestoreProvider.overrideWithValue(db),
+        firebaseAuthProvider.overrideWithValue(
+          MockFirebaseAuth(signedIn: true, mockUser: user),
+        ),
+        isOnlineProvider.overrideWith((ref) => Stream.value(true)),
+      ],
       child: const ReciclameApp(),
     ),
   );
   await tester.pumpAndSettle();
-  await tester.tap(find.text('Iniciar sesión'));
-  await tester.pumpAndSettle();
+  return db;
 }
 
 void main() {
-  testWidgets('residente llega al dashboard con puntos', (tester) async {
-    await _start(tester);
-    await tester.tap(find.byKey(const ValueKey('perfil-resident')));
-    await tester.pumpAndSettle();
+  setUpAll(() => initializeDateFormatting('es'));
+
+  testWidgets('residente registra reciclaje y ve sus puntos', (tester) async {
+    final db = await _start(tester, UserRole.resident);
     expect(find.text('0 pts'), findsOneWidget);
-    expect(find.text('Conectado'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('ir-registrar')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('material-glass')));
+    await tester.enterText(find.byKey(const ValueKey('kg')), '2');
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('registrar')),
+      200,
+      scrollable: find
+          .ancestor(
+            of: find.byKey(const ValueKey('material-glass')),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    expect(find.text('Registrar (+200 pts)'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('registrar')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('200 pts'), findsOneWidget);
+    expect(find.text('2.0 kg'), findsOneWidget);
+    expect(find.text('Huella'), findsOneWidget, reason: 'primera insignia');
+    expect(
+      (await db.collection('registros_reciclaje').get()).docs,
+      hasLength(1),
+    );
   });
 
-  testWidgets('turista no ve puntos ni registro de reciclaje', (tester) async {
-    await _start(tester);
-    await tester.tap(find.byKey(const ValueKey('perfil-tourist')));
-    await tester.pumpAndSettle();
+  testWidgets('turista ve mapa y educación, sin puntos', (tester) async {
+    await _start(tester, UserRole.tourist);
     expect(find.text('Bienvenido a Rapa Nui'), findsOneWidget);
     expect(find.textContaining('pts'), findsNothing);
+    expect(find.text('Ver puntos de reciclaje cercanos'), findsOneWidget);
   });
 
-  testWidgets('funcionario va al panel municipal', (tester) async {
-    await _start(tester);
-    await tester.tap(find.byKey(const ValueKey('perfil-municipal')));
-    await tester.pumpAndSettle();
+  testWidgets('funcionario entra al panel municipal', (tester) async {
+    await _start(tester, UserRole.municipal);
     expect(find.text('Panel Municipal'), findsOneWidget);
     expect(find.byType(NavigationBar), findsNothing);
+  });
+
+  testWidgets('cuenta nueva de Google debe elegir perfil', (tester) async {
+    final db = await _start(tester, null);
+    expect(find.text('¿Cuál es tu perfil?'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('perfil-tourist')));
+    await tester.pumpAndSettle();
+    expect((await db.doc('usuarios/u1').get()).data()!['rol'], 'tourist');
+    expect(find.text('Bienvenido a Rapa Nui'), findsOneWidget);
   });
 }
