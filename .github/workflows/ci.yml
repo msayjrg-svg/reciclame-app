@@ -43,6 +43,8 @@ jobs:
     needs: test
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -76,3 +78,13 @@ jobs:
         with:
           name: reciclame-apk
           path: build/app/outputs/flutter-apk/app-release.apk
+      # Enlace fijo para descargar el último APK desde el teléfono.
+      - name: Publicar en Releases (prueba)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp build/app/outputs/flutter-apk/app-release.apk reciclame.apk
+          gh release delete prueba --yes --cleanup-tag || true
+          gh release create prueba reciclame.apk --prerelease \
+            --title "APK de prueba" \
+            --notes "Compilado automáticamente desde ${GITHUB_SHA::7}. Descarga reciclame.apk desde el teléfono Android."
