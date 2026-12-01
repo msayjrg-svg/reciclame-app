@@ -21,7 +21,7 @@ val keystoreProperties = Properties().apply {
 
 android {
     namespace = "cl.reciclame.reciclame"
-    compileSdk = flutter.compileSdkVersion
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
