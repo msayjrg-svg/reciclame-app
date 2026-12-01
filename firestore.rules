@@ -1,0 +1,71 @@
+rules_version = '2';
+
+// Reglas iniciales (etapa 0). El rol viaja como custom claim `role`
+// (resident | tourist | municipal), asignado solo por Cloud Functions.
+// Principio: el cliente NUNCA escribe puntos; solo crea registros inmutables.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function role() { return request.auth.token.role; }
+    function isMunicipal() { return signedIn() && role() == 'municipal'; }
+    function isResident() { return signedIn() && role() == 'resident'; }
+    function isOwner(uid) { return signedIn() && request.auth.uid == uid; }
+
+    match /usuarios/{uid} {
+      allow read: if isOwner(uid) || isMunicipal();
+      // Puntos, nivel y rol los mantienen las Cloud Functions.
+      allow update: if isOwner(uid) && !request.resource.data.diff(resource.data)
+        .affectedKeys().hasAny(['puntos', 'nivel', 'insignias', 'rol', 'equipoId']);
+    }
+
+    // RF-08: documentos inmutables con ID generado en el teléfono.
+    match /registros_reciclaje/{id} {
+      allow read: if isOwner(resource.data.uid) || isMunicipal();
+      allow create: if isResident()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.kg is number
+        && request.resource.data.kg > 0 && request.resource.data.kg <= 50
+        && request.resource.data.material in ['glass', 'plastic', 'paper', 'aluminum', 'organic']
+        && !('puntos' in request.resource.data);
+      allow update, delete: if false;
+    }
+
+    match /recompensas/{id} {
+      allow read: if signedIn();
+      allow write: if isMunicipal();
+    }
+
+    // Los canjes se crean mediante una función callable que valida el saldo.
+    match /canjes/{id} {
+      allow read: if isOwner(resource.data.uid) || isMunicipal();
+      allow update: if isMunicipal();
+    }
+
+    match /puntos_limpios/{id} {
+      allow read: if true;
+      allow write: if isMunicipal();
+    }
+
+    match /solicitudes_retiro/{id} {
+      allow read: if isOwner(resource.data.uid) || isMunicipal();
+      allow create: if isResident() && request.resource.data.uid == request.auth.uid
+        && request.resource.data.estado == 'pendiente';
+      allow update: if isMunicipal();
+    }
+
+    match /equipos/{id} {
+      allow read: if signedIn();
+      allow write: if isMunicipal();
+    }
+
+    match /contenido_educativo/{id} {
+      allow read: if true;
+      allow write: if isMunicipal();
+    }
+
+    match /notificaciones/{id} {
+      allow read: if isOwner(resource.data.uid) || isMunicipal();
+      allow write: if false;
+    }
+  }
+}
