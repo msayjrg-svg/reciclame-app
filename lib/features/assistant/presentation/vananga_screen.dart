@@ -1,6 +1,17 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'package:url_launcher/url_launcher.dart';
+
+import '../../../core/widgets/feedback.dart';
 import '../domain/vananga.dart';
+
+/// Traductor externo de la lengua rapanui. Se abre en un navegador dentro
+/// de la app; no se usa ninguna API del sitio.
+final translatorUrl = Uri.parse('https://traductorrapanui.cl/translator');
+
+/// Traductor externo de la lengua rapanui. Se abre en un navegador dentro
+/// de la app; no se usa ninguna API del sitio.
+final translatorUrl = Uri.parse('https://traductorrapanui.cl/translator');
 
 class VanangaScreen extends StatefulWidget {
   const VanangaScreen({super.key});
@@ -47,6 +58,27 @@ class _VanangaScreenState extends State<VanangaScreen> {
       appBar: AppBar(title: const Text('Vanaŋa')),
       body: Column(
         children: [
+          Material(
+            color: Theme.of(context).colorScheme.secondaryContainer,
+            child: ListTile(
+              key: const ValueKey('traductor-academia'),
+              leading: const Icon(Icons.translate),
+              title: const Text('Traductor Rapa Nui'),
+              subtitle: const Text(
+                'Traduce frases completas (requiere conexión)',
+              ),
+              trailing: const Icon(Icons.open_in_new),
+              onTap: () async {
+                final ok = await launchUrl(
+                  translatorUrl,
+                  mode: LaunchMode.inAppBrowserView,
+                );
+                if (!ok && context.mounted) {
+                  showSnack(context, 'No se pudo abrir el traductor.');
+                }
+              },
+            ),
+          ),
           Expanded(
             child: ListView(
               padding: const EdgeInsets.all(12),
