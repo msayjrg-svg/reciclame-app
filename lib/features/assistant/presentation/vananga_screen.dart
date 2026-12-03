@@ -9,10 +9,6 @@ import '../domain/vananga.dart';
 /// de la app; no se usa ninguna API del sitio.
 final translatorUrl = Uri.parse('https://traductorrapanui.cl/translator');
 
-/// Traductor externo de la lengua rapanui. Se abre en un navegador dentro
-/// de la app; no se usa ninguna API del sitio.
-final translatorUrl = Uri.parse('https://traductorrapanui.cl/translator');
-
 class VanangaScreen extends StatefulWidget {
   const VanangaScreen({super.key});
 
