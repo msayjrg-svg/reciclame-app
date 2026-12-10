@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/app_version.dart';
 import '../../auth/data/auth_repository.dart';
 import '../../auth/domain/user_role.dart';
 import '../../gamification/domain/gamification.dart';
@@ -100,6 +101,12 @@ class ProfileScreen extends ConsumerWidget {
             onPressed: () => ref.read(authRepositoryProvider).signOut(),
             icon: const Icon(Icons.logout),
             label: const Text('Cerrar sesión'),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            'Versión $appVersion',
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.bodySmall,
           ),
         ],
       ),

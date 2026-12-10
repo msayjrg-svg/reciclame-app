@@ -81,9 +81,18 @@ class RecyclingRepository {
       .snapshots(includeMetadataChanges: true)
       .map(
         (s) =>
-            s.docs.map(RecyclingRecord.fromDoc).toList()
+            s.docs.map(_tryParse).whereType<RecyclingRecord>().toList()
               ..sort((a, b) => b.createdAt.compareTo(a.createdAt)),
       );
+}
+
+/// Un documento con datos inesperados no debe romper todo el historial.
+RecyclingRecord? _tryParse(DocumentSnapshot<Map<String, dynamic>> doc) {
+  try {
+    return RecyclingRecord.fromDoc(doc);
+  } catch (_) {
+    return null;
+  }
 }
 
 final recyclingRepositoryProvider = Provider(

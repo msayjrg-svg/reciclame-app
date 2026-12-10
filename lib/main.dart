@@ -16,5 +16,8 @@ Future<void> main() async {
     cacheSizeBytes: Settings.CACHE_SIZE_UNLIMITED,
   );
   await initializeDateFormatting('es');
-  runApp(const ProviderScope(child: ReciclameApp()));
+  // Sin reintentos automáticos: Firestore ya reintenta la conexión, y
+  // reintentar un error (p. ej. permiso denegado) dejaba la pantalla
+  // cargando para siempre en vez de mostrar el error.
+  runApp(ProviderScope(retry: (_, _) => null, child: const ReciclameApp()));
 }

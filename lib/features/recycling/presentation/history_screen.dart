@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/widgets/error_view.dart';
 import '../../auth/data/auth_repository.dart';
 import '../data/recycling_repository.dart';
 import '../domain/recycling_record.dart';
@@ -25,7 +26,7 @@ class HistoryScreen extends ConsumerWidget {
       body: history.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) =>
-            const Center(child: Text('No se pudo cargar el historial.')),
+            ErrorView(message: 'No se pudo cargar el historial.', error: e),
         data: (items) => items.isEmpty
             ? const Center(child: Text('Aún no registras reciclaje.'))
             : ListView.separated(

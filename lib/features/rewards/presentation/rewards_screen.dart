@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/widgets/error_view.dart';
 import '../../../core/widgets/feedback.dart';
 import '../../auth/data/auth_repository.dart';
 import '../data/rewards_repository.dart';
@@ -80,8 +81,8 @@ class RewardsScreen extends ConsumerWidget {
       ),
       body: rewards.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (_, _) =>
-            const Center(child: Text('No se pudo cargar el catálogo.')),
+        error: (e, _) =>
+            ErrorView(message: 'No se pudo cargar el catálogo.', error: e),
         data: (items) => ListView(
           padding: const EdgeInsets.all(16),
           children: [
