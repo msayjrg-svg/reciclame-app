@@ -81,6 +81,11 @@ void main() {
       (await db.collection('registros_reciclaje').get()).docs,
       hasLength(1),
     );
+
+    // Recompensas está en la barra inferior del residente.
+    await tester.tap(find.text('Recompensas').last);
+    await tester.pumpAndSettle();
+    expect(find.text('⭐ 200 pts'), findsOneWidget);
   });
 
   testWidgets('turista ve mapa y educación, sin puntos', (tester) async {
@@ -88,6 +93,7 @@ void main() {
     expect(find.text('Bienvenido a Rapa Nui'), findsOneWidget);
     expect(find.textContaining('pts'), findsNothing);
     expect(find.text('Ver puntos de reciclaje cercanos'), findsOneWidget);
+    expect(find.text('Recompensas'), findsNothing);
   });
 
   testWidgets('funcionario entra al panel municipal', (tester) async {

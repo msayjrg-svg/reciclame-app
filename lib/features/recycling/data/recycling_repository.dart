@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/firebase/firebase_providers.dart';
+import '../../../core/firebase/sync_errors.dart';
 import '../domain/points_calculator.dart';
 import '../domain/recyclable_material.dart';
 import '../domain/recycling_record.dart';
@@ -12,9 +13,10 @@ import '../domain/recycling_record.dart';
 /// en la caché local y se envían solos al volver la señal. El ID se genera
 /// en el teléfono, así que reenviar el mismo registro no lo duplica.
 class RecyclingRepository {
-  RecyclingRepository(this._db);
+  RecyclingRepository(this._db, {this.onSyncError});
 
   final FirebaseFirestore _db;
+  final void Function(Object error)? onSyncError;
 
   DocumentReference<Map<String, dynamic>> get _configRef =>
       _db.collection(Col.config).doc('materiales');
@@ -66,22 +68,31 @@ class RecyclingRepository {
       });
     // Sin red el Future no se completa hasta sincronizar, por eso no se espera.
     // ignore: unawaited_futures
-    batch.commit().catchError((_) {});
+    batch.commit().catchError((Object e) => onSyncError?.call(e));
     return points;
   }
 
-  Stream<List<RecyclingRecord>> watchHistory(String uid, {int limit = 100}) =>
-      _db
-          .collection(Col.registros)
-          .where('uid', isEqualTo: uid)
-          .orderBy('creadoLocal', descending: true)
-          .limit(limit)
-          .snapshots(includeMetadataChanges: true)
-          .map((s) => s.docs.map(RecyclingRecord.fromDoc).toList());
+  /// Se ordena en el teléfono para no depender de un índice compuesto
+  /// en Firestore (sin ese índice la consulta fallaba y el historial
+  /// quedaba vacío).
+  Stream<List<RecyclingRecord>> watchHistory(String uid) => _db
+      .collection(Col.registros)
+      .where('uid', isEqualTo: uid)
+      .snapshots(includeMetadataChanges: true)
+      .map(
+        (s) =>
+            s.docs.map(RecyclingRecord.fromDoc).toList()
+              ..sort((a, b) => b.createdAt.compareTo(a.createdAt)),
+      );
 }
 
 final recyclingRepositoryProvider = Provider(
-  (ref) => RecyclingRepository(ref.watch(firestoreProvider)),
+  (ref) => RecyclingRepository(
+    ref.watch(firestoreProvider),
+    onSyncError: (e) => ref
+        .read(syncErrorsProvider.notifier)
+        .report('un registro de reciclaje', e),
+  ),
 );
 
 final pointsTableProvider = StreamProvider<PointsTable>(

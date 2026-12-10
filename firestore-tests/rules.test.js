@@ -6,7 +6,7 @@ import {
   assertFails, assertSucceeds, initializeTestEnvironment,
 } from '@firebase/rules-unit-testing';
 import {
-  doc, getDoc, increment, runTransaction, serverTimestamp, setDoc, updateDoc, writeBatch,
+  collection, deleteDoc, doc, getDoc, getDocs, increment, query, where, runTransaction, serverTimestamp, setDoc, updateDoc, writeBatch,
 } from 'firebase/firestore';
 
 let env;
@@ -101,6 +101,17 @@ describe('registro de reciclaje', () => {
       puntos: increment(100), puntosHistoricos: increment(100), registros: increment(1),
       ultimoRegistroId: 'r1',
     }));
+  });
+  test('sin config/materiales se usan los puntos por defecto', async () => {
+    await env.withSecurityRulesDisabled((ctx) => deleteDoc(doc(ctx.firestore(), 'config/materiales')));
+    await assertSucceeds(recycleBatch(db('ana'), 'ana', 'r1', { kg: 2, material: 'plastic', puntos: 240 }));
+    await assertFails(recycleBatch(db('ana'), 'ana', 'r2', { kg: 1, puntos: 999 }));
+  });
+  test('el residente puede leer su historial (consulta por uid)', async () => {
+    const fs = db('ana');
+    await recycleBatch(fs, 'ana', 'r1', { kg: 1, puntos: 100 });
+    await assertSucceeds(getDocs(query(collection(fs, 'registros_reciclaje'), where('uid', '==', 'ana'))));
+    await assertFails(getDocs(query(collection(db('tom'), 'registros_reciclaje'), where('uid', '==', 'ana'))));
   });
   test('turista no puede registrar reciclaje', async () => {
     await assertFails(recycleBatch(db('tom'), 'tom', 'r1', { kg: 1, puntos: 100 }));

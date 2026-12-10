@@ -2,13 +2,15 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/firebase/firebase_providers.dart';
+import '../../../core/firebase/sync_errors.dart';
 import '../../rewards/domain/reward.dart';
 import '../domain/pickup_request.dart';
 
 class PickupRepository {
-  PickupRepository(this._db);
+  PickupRepository(this._db, {this.onSyncError});
 
   final FirebaseFirestore _db;
+  final void Function(Object error)? onSyncError;
 
   /// Se puede pedir sin conexión: queda en la cola local de Firestore.
   String request({
@@ -35,7 +37,7 @@ class PickupRepository {
           'estado': RequestStatus.pendiente.name,
           'creadoEn': FieldValue.serverTimestamp(),
         })
-        .catchError((_) {});
+        .catchError((Object e) => onSyncError?.call(e));
     return ref.id;
   }
 
@@ -57,5 +59,10 @@ class PickupRepository {
 }
 
 final pickupRepositoryProvider = Provider(
-  (ref) => PickupRepository(ref.watch(firestoreProvider)),
+  (ref) => PickupRepository(
+    ref.watch(firestoreProvider),
+    onSyncError: (e) => ref
+        .read(syncErrorsProvider.notifier)
+        .report('la solicitud de retiro', e),
+  ),
 );

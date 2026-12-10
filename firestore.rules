@@ -14,7 +14,13 @@ service cloud.firestore {
     function isMunicipal() { return signedIn() && me().rol == 'municipal'; }
     function isResident() { return signedIn() && me().rol == 'resident'; }
     function isOwner(uid) { return signedIn() && request.auth.uid == uid; }
-    function rates() { return get(/databases/$(database)/documents/config/materiales).data; }
+    // Puntos por kg: los de config/materiales o, si aún no se cargaron,
+    // los valores por defecto de la app.
+    function rateFor(material) {
+      let path = /databases/$(database)/documents/config/materiales;
+      let defaults = {'glass': 100, 'plastic': 120, 'paper': 80, 'aluminum': 150, 'organic': 50};
+      return exists(path) ? get(path).data.get(material, 0) : defaults.get(material, 0);
+    }
 
     // ---------- Usuarios ----------
     match /usuarios/{uid} {
@@ -84,7 +90,7 @@ service cloud.firestore {
         && request.resource.data.puntos is int
         // Puntos = kg × tasa del material (tolerancia por redondeo).
         && math.abs(request.resource.data.puntos
-             - request.resource.data.kg * rates().get(request.resource.data.material, 0)) <= 0.51;
+             - request.resource.data.kg * rateFor(request.resource.data.material)) <= 0.51;
       allow update, delete: if false;
     }
 

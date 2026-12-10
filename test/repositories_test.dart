@@ -54,6 +54,24 @@ void main() {
     expect(history.single.points, 500);
   });
 
+  test('el historial se ordena del más reciente al más antiguo', () async {
+    final db = await _db();
+    final repo = RecyclingRepository(db);
+    await repo.register(uid: 'ana', material: RecyclableMaterial.glass, kg: 1);
+    await Future<void>.delayed(const Duration(milliseconds: 5));
+    await repo.register(
+      uid: 'ana',
+      material: RecyclableMaterial.plastic,
+      kg: 1,
+    );
+    await Future<void>.delayed(Duration.zero);
+    final history = await repo.watchHistory('ana').first;
+    expect(history.map((r) => r.material), [
+      RecyclableMaterial.plastic,
+      RecyclableMaterial.glass,
+    ]);
+  });
+
   test('canjear descuenta puntos sin bajar los históricos', () async {
     final db = await _db();
     await RecyclingRepository(db)

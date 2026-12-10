@@ -90,7 +90,9 @@ class RewardsScreen extends ConsumerWidget {
             ),
             const SizedBox(height: 12),
             if (items.isEmpty)
-              const Text('Aún no hay recompensas disponibles.'),
+              const Text(
+                'Aún no hay recompensas. La municipalidad debe cargarlas desde su panel (menú ⋮ → Cargar datos iniciales).',
+              ),
             for (final r in items)
               Card(
                 margin: const EdgeInsets.only(bottom: 10),
