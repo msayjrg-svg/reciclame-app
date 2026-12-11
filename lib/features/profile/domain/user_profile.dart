@@ -16,6 +16,8 @@ class UserProfile {
     this.recordCount = 0,
     this.kgByMaterial = const {},
     this.sector,
+    this.noticesReadUntil,
+    this.language = 'es',
   });
 
   final String uid;
@@ -30,6 +32,12 @@ class UserProfile {
   final int recordCount;
   final Map<String, double> kgByMaterial;
   final String? sector;
+
+  /// Hasta cuándo leyó los avisos de la campanita.
+  final DateTime? noticesReadUntil;
+
+  /// Idioma elegido (`es` o `en`).
+  final String language;
 
   UserStats get stats => UserStats(
     lifetimePoints: lifetimePoints,
@@ -57,6 +65,8 @@ class UserProfile {
           e.key as String: (e.value as num).toDouble(),
       },
       sector: d['sector'] as String?,
+      noticesReadUntil: (d['avisosLeidosHasta'] as Timestamp?)?.toDate(),
+      language: d['idioma'] as String? ?? 'es',
     );
   }
 

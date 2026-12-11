@@ -169,3 +169,72 @@ describe('retiros y contenido', () => {
     await assertSucceeds(updateDoc(doc(db('muni'), 'recompensas/compost'), { costo: 900 }));
   });
 });
+
+describe('comunidad: sectores', () => {
+  beforeEach(async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      const fs = ctx.firestore();
+      await setDoc(doc(fs, 'sectores/tahai'), { nombre: 'Tahai', puntos: 0, kg: 0, vecinos: 0, kgMes: {} });
+      await setDoc(doc(fs, 'sectores/moeroa'), { nombre: 'Moeroa', puntos: 0, kg: 0, vecinos: 3, kgMes: {} });
+    });
+  });
+
+  function join(fs, uid, nuevo, anterior) {
+    const b = writeBatch(fs);
+    b.update(doc(fs, `usuarios/${uid}`), { sector: nuevo });
+    b.update(doc(fs, `sectores/${nuevo}`), { vecinos: increment(1) });
+    if (anterior) b.update(doc(fs, `sectores/${anterior}`), { vecinos: increment(-1) });
+    return b.commit();
+  }
+
+  function recycleWithSector(fs, uid, id, sector, { kg, puntos, mes = '2026-12', sectorPuntos = puntos }) {
+    const b = writeBatch(fs);
+    b.set(doc(fs, `registros_reciclaje/${id}`), {
+      uid, material: 'glass', kg, puntos, mes, creadoEn: serverTimestamp(), creadoLocal: Date.now(),
+    });
+    b.update(doc(fs, `usuarios/${uid}`), {
+      puntos: increment(puntos), puntosHistoricos: increment(puntos),
+      kgTotal: increment(kg), registros: increment(1),
+      'kgPorMaterial.glass': increment(kg), ultimoRegistroId: id,
+    });
+    b.update(doc(fs, `sectores/${sector}`), {
+      puntos: increment(sectorPuntos), kg: increment(kg), [`kgMes.${mes}`]: increment(kg),
+    });
+    return b.commit();
+  }
+
+  test('residente se une a un sector y luego se cambia', async () => {
+    await assertSucceeds(join(db('ana'), 'ana', 'tahai'));
+    await assertSucceeds(join(db('ana'), 'ana', 'moeroa', 'tahai'));
+  });
+  test('no se puede unir sin sumar vecino, ni el turista', async () => {
+    await assertFails(updateDoc(doc(db('ana'), 'usuarios/ana'), { sector: 'tahai' }));
+    await assertFails(join(db('tom'), 'tom', 'tahai'));
+  });
+  test('no se pueden sumar vecinos ni puntos al sector libremente', async () => {
+    await assertFails(updateDoc(doc(db('ana'), 'sectores/tahai'), { vecinos: increment(1) }));
+    await assertFails(updateDoc(doc(db('ana'), 'sectores/tahai'), { puntos: 9999 }));
+  });
+  test('el reciclaje suma puntos y kg al sector del vecino', async () => {
+    await assertSucceeds(join(db('ana'), 'ana', 'tahai'));
+    await assertSucceeds(recycleWithSector(db('ana'), 'ana', 'r1', 'tahai', { kg: 2.5, puntos: 250 }));
+    await assertFails(recycleWithSector(db('ana'), 'ana', 'r2', 'tahai', { kg: 1, puntos: 100, sectorPuntos: 5000 }));
+    await assertFails(recycleWithSector(db('ana'), 'ana', 'r3', 'moeroa', { kg: 1, puntos: 100 }));
+  });
+  test('todos leen el ranking; solo el municipio crea sectores', async () => {
+    await assertSucceeds(getDocs(collection(db('tom'), 'sectores')));
+    await assertFails(setDoc(doc(db('ana'), 'sectores/nuevo'), { nombre: 'X', puntos: 0, kg: 0, vecinos: 0, kgMes: {} }));
+    await assertSucceeds(setDoc(doc(db('muni'), 'sectores/nuevo'), { nombre: 'X', puntos: 0, kg: 0, vecinos: 0, kgMes: {} }));
+  });
+});
+
+describe('avisos', () => {
+  test('el municipio publica y todos leen', async () => {
+    await assertSucceeds(setDoc(doc(db('muni'), 'avisos/a1'), { titulo: 'Corte de agua', texto: '...', tipo: 'emergencia' }));
+    await assertSucceeds(getDocs(collection(db('tom'), 'avisos')));
+    await assertFails(setDoc(doc(db('ana'), 'avisos/a2'), { titulo: 'x' }));
+  });
+  test('el usuario marca sus avisos como leídos', async () => {
+    await assertSucceeds(updateDoc(doc(db('ana'), 'usuarios/ana'), { avisosLeidosHasta: serverTimestamp() }));
+  });
+});

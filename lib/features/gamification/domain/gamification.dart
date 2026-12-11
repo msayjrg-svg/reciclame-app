@@ -62,3 +62,42 @@ enum Insignia {
   static List<Insignia> unlocked(UserStats s) =>
       values.where((b) => b.isUnlocked(s)).toList();
 }
+
+/// Misión del día: cambia cada día y propone reciclar un material.
+/// Por ahora es un desafío sin puntos extra (pendiente de definir con Mario).
+class DailyMission {
+  const DailyMission(this.material, this.kg, this.emoji);
+
+  /// Nombre del material (`RecyclableMaterial.name`).
+  final String material;
+  final double kg;
+  final String emoji;
+
+  static const _rotation = [
+    DailyMission('glass', 2, '🍾'),
+    DailyMission('plastic', 1, '🧴'),
+    DailyMission('paper', 2, '📦'),
+    DailyMission('aluminum', 0.5, '🥫'),
+    DailyMission('organic', 3, '🌿'),
+  ];
+
+  /// La misión de una fecha (la misma para todos ese día).
+  static DailyMission forDay(DateTime d) {
+    final day = DateTime.utc(d.year, d.month, d.day);
+    final n = day.difference(DateTime.utc(2026)).inDays;
+    return _rotation[n % _rotation.length];
+  }
+}
+
+/// CO₂ evitado aproximado por kg reciclado (kg CO₂e / kg). Son valores de
+/// referencia promedio; sirven para mostrar el impacto, no para reportes.
+const co2PerKg = {
+  'glass': 0.3,
+  'plastic': 1.5,
+  'paper': 0.9,
+  'aluminum': 9.0,
+  'organic': 0.5,
+};
+
+double co2Avoided(Map<String, double> kgByMaterial) => kgByMaterial.entries
+    .fold(0, (sum, e) => sum + e.value * (co2PerKg[e.key] ?? 0));

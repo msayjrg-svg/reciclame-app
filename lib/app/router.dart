@@ -10,12 +10,15 @@ import '../features/auth/presentation/login_screen.dart';
 import '../features/auth/presentation/profile_selection_screen.dart';
 import '../features/auth/presentation/register_screen.dart';
 import '../features/auth/presentation/welcome_screen.dart';
+import '../features/community/presentation/community_screen.dart';
 import '../features/education/presentation/education_screen.dart';
 import '../features/home/presentation/dashboard_screen.dart';
 import '../features/home/presentation/home_shell.dart';
 import '../features/map/presentation/map_screen.dart';
+import '../features/notices/presentation/notices_screen.dart';
 import '../features/pickup/presentation/pickup_screen.dart';
 import '../features/profile/presentation/profile_screen.dart';
+import '../features/recycling/domain/recyclable_material.dart';
 import '../features/recycling/presentation/history_screen.dart';
 import '../features/recycling/presentation/register_recycling_screen.dart';
 import '../features/rewards/presentation/rewards_screen.dart';
@@ -56,7 +59,11 @@ final routerProvider = Provider<GoRouter>((ref) {
       }
       final p = profile.value;
       if (p == null) return loc == '/perfil' ? null : '/perfil';
-      final home = p.role == UserRole.municipal ? '/admin' : '/inicio';
+      final home = switch (p.role) {
+        UserRole.municipal => '/admin',
+        UserRole.tourist => '/mapa',
+        UserRole.resident => '/inicio',
+      };
       if (publicRoutes.contains(loc) ||
           loc == '/perfil' ||
           loc == '/cargando') {
@@ -65,8 +72,13 @@ final routerProvider = Provider<GoRouter>((ref) {
       if (loc.startsWith('/admin') != (p.role == UserRole.municipal)) {
         return home;
       }
+      // El turista no tiene Inicio ni Comunidad: parte en el mapa.
+      if (p.role == UserRole.tourist &&
+          (loc.startsWith('/inicio') || loc.startsWith('/comunidad'))) {
+        return home;
+      }
       if (p.role != UserRole.resident && residentOnly.any(loc.startsWith)) {
-        return '/inicio';
+        return home;
       }
       return null;
     },
@@ -81,6 +93,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(path: '/admin', builder: (_, _) => const AdminScreen()),
       GoRoute(path: '/vananga', builder: (_, _) => const VanangaScreen()),
+      GoRoute(path: '/avisos', builder: (_, _) => const NoticesScreen()),
       StatefulShellRoute.indexedStack(
         builder: (_, _, shell) => HomeShell(shell: shell),
         branches: [
@@ -92,7 +105,14 @@ final routerProvider = Provider<GoRouter>((ref) {
                 routes: [
                   GoRoute(
                     path: 'registrar',
-                    builder: (_, _) => const RegisterRecyclingScreen(),
+                    builder: (_, state) => RegisterRecyclingScreen(
+                      initialMaterial: RecyclableMaterial.values
+                          .where(
+                            (m) =>
+                                m.name == state.uri.queryParameters['material'],
+                          )
+                          .firstOrNull,
+                    ),
                   ),
                   GoRoute(
                     path: 'historial',
@@ -113,6 +133,14 @@ final routerProvider = Provider<GoRouter>((ref) {
           StatefulShellBranch(
             routes: [
               GoRoute(path: '/mapa', builder: (_, _) => const MapScreen()),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/comunidad',
+                builder: (_, _) => const CommunityScreen(),
+              ),
             ],
           ),
           StatefulShellBranch(

@@ -36,7 +36,11 @@ service cloud.firestore {
       // Datos personales: sin tocar puntos ni rol.
       allow update: if isOwner(uid) && !request.resource.data.diff(resource.data).affectedKeys()
         .hasAny(['rol', 'puntos', 'puntosHistoricos', 'kgTotal', 'registros',
-                 'kgPorMaterial', 'ultimoRegistroId', 'ultimoCanjeId']);
+                 'kgPorMaterial', 'ultimoRegistroId', 'ultimoCanjeId', 'sector']);
+
+      // Unirse a un sector (o cambiarse): el contador de vecinos del sector
+      // nuevo sube en 1 y el del anterior baja en 1, en el mismo batch.
+      allow update: if isOwner(uid) && validSectorChange(uid);
 
       // Suma por reciclaje: debe crearse el registro en el mismo batch.
       allow update: if isOwner(uid) && validRecyclingUpdate(uid);
@@ -63,6 +67,22 @@ service cloud.firestore {
         && after.registros == before.registros + 1
         && after.diff(before).affectedKeys().hasOnly(
              ['puntos', 'puntosHistoricos', 'kgTotal', 'registros', 'kgPorMaterial', 'ultimoRegistroId']);
+    }
+
+    function validSectorChange(uid) {
+      let before = resource.data;
+      let after = request.resource.data;
+      let oldS = before.get('sector', '');
+      let newS = after.get('sector', '');
+      let newPath = /databases/$(database)/documents/sectores/$(newS);
+      let oldPath = /databases/$(database)/documents/sectores/$(oldS);
+      return before.rol == 'resident'
+        && after.diff(before).affectedKeys().hasOnly(['sector'])
+        && newS is string && newS != '' && newS != oldS
+        && exists(newPath)
+        && getAfter(newPath).data.vecinos == get(newPath).data.vecinos + 1
+        && (oldS == '' || !exists(oldPath)
+            || getAfter(oldPath).data.vecinos == get(oldPath).data.vecinos - 1);
     }
 
     function validRedemptionUpdate() {
@@ -94,7 +114,57 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
-    // ---------- Configuración (puntos por kg) ----------
+    // ---------- Comunidad Umanga: sectores (RF-04) ----------
+    // Los puntos colectivos se suman en el mismo batch del registro de
+    // reciclaje del vecino; los vecinos, al unirse o cambiarse de sector.
+    match /sectores/{id} {
+      allow read: if signedIn();
+      allow create, delete: if isMunicipal();
+      allow update: if isMunicipal() || sectorJoinOrLeave(id) || sectorRecycling(id);
+    }
+
+    function userPath() { return /databases/$(database)/documents/usuarios/$(request.auth.uid); }
+
+    function sectorJoinOrLeave(id) {
+      let before = resource.data;
+      let after = request.resource.data;
+      let s0 = get(userPath()).data.get('sector', '');
+      let s1 = getAfter(userPath()).data.get('sector', '');
+      return signedIn()
+        && after.diff(before).affectedKeys().hasOnly(['vecinos'])
+        && ((s1 == id && s0 != id && after.vecinos == before.vecinos + 1)
+            || (s0 == id && s1 != id && after.vecinos == before.vecinos - 1));
+    }
+
+    function sectorRecycling(id) {
+      let before = resource.data;
+      let after = request.resource.data;
+      let u0 = get(userPath()).data;
+      let u1 = getAfter(userPath()).data;
+      let rid = u1.get('ultimoRegistroId', '');
+      let path = /databases/$(database)/documents/registros_reciclaje/$(rid);
+      let rec = getAfter(path).data;
+      let mes = rec.get('mes', '');
+      return signedIn()
+        && u1.get('sector', '') == id
+        && rid != u0.get('ultimoRegistroId', '')
+        && !exists(path)
+        && rec.uid == request.auth.uid
+        && mes is string && mes != ''
+        && after.diff(before).affectedKeys().hasOnly(['puntos', 'kg', 'kgMes'])
+        && after.puntos == before.puntos + rec.puntos
+        && math.abs(after.kg - before.kg - rec.kg) < 0.001
+        && after.kgMes.diff(before.kgMes).affectedKeys().hasOnly([mes])
+        && math.abs(after.kgMes.get(mes, 0) - before.kgMes.get(mes, 0) - rec.kg) < 0.001;
+    }
+
+    // ---------- Avisos de la municipalidad (campanita) ----------
+    match /avisos/{id} {
+      allow read: if signedIn();
+      allow write: if isMunicipal();
+    }
+
+    // ---------- Configuración (puntos por kg, desafío del mes) ----------
     match /config/{doc} {
       allow read: if signedIn();
       allow write: if isMunicipal();

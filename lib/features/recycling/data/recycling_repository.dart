@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/firebase/firebase_providers.dart';
 import '../../../core/firebase/sync_errors.dart';
+import '../../community/domain/sector.dart';
 import '../domain/points_calculator.dart';
 import '../domain/recyclable_material.dart';
 import '../domain/recycling_record.dart';
@@ -43,11 +44,13 @@ class RecyclingRepository {
     required RecyclableMaterial material,
     required double kg,
     PointsTable? table,
+    String? sector,
   }) async {
     final rates = table ?? await currentPointsTable();
     final points = PointsCalculator.pointsFor(rates.rate(material), kg);
     final recordRef = _db.collection(Col.registros).doc();
     final userRef = _db.collection(Col.usuarios).doc(uid);
+    final mes = monthKey(DateTime.now());
 
     final batch = _db.batch()
       ..set(recordRef, {
@@ -55,6 +58,7 @@ class RecyclingRepository {
         'material': material.name,
         'kg': kg,
         'puntos': points,
+        'mes': mes,
         'creadoEn': FieldValue.serverTimestamp(),
         'creadoLocal': DateTime.now().millisecondsSinceEpoch,
       })
@@ -66,6 +70,14 @@ class RecyclingRepository {
         'kgPorMaterial.${material.name}': FieldValue.increment(kg),
         'ultimoRegistroId': recordRef.id,
       });
+    // Comunidad Umanga: el reciclaje también suma al sector del vecino.
+    if (sector != null && sector.isNotEmpty) {
+      batch.update(_db.collection(Col.sectores).doc(sector), {
+        'puntos': FieldValue.increment(points),
+        'kg': FieldValue.increment(kg),
+        'kgMes.$mes': FieldValue.increment(kg),
+      });
+    }
     // Sin red el Future no se completa hasta sincronizar, por eso no se espera.
     // ignore: unawaited_futures
     batch.commit().catchError((Object e) => onSyncError?.call(e));

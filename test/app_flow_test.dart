@@ -9,12 +9,17 @@ import 'package:reciclame/app/app.dart';
 import 'package:reciclame/core/connectivity/connectivity_provider.dart';
 import 'package:reciclame/core/firebase/firebase_providers.dart';
 import 'package:reciclame/features/auth/domain/user_role.dart';
+import 'package:reciclame/features/community/domain/sector.dart';
 import 'package:reciclame/features/profile/domain/user_profile.dart';
 
 Future<FakeFirebaseFirestore> _start(
   WidgetTester tester,
   UserRole? role,
 ) async {
+  // Pantalla de teléfono (390 x 844), como la del prototipo.
+  tester.view.physicalSize = const Size(1170, 2532);
+  tester.view.devicePixelRatio = 3;
+  addTearDown(tester.view.reset);
   final db = FakeFirebaseFirestore();
   final user = MockUser(
     uid: 'u1',
@@ -75,8 +80,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('200 pts'), findsOneWidget);
-    expect(find.text('2.0 kg'), findsOneWidget);
-    expect(find.text('Huella'), findsOneWidget, reason: 'primera insignia');
+    expect(find.text('2 kg'), findsOneWidget, reason: 'kilos del mes');
     expect(
       (await db.collection('registros_reciclaje').get()).docs,
       hasLength(1),
@@ -90,33 +94,129 @@ void main() {
       ),
       findsNothing,
     );
-    await tester.ensureVisible(find.byIcon(Icons.card_giftcard));
+    await tester.ensureVisible(find.byKey(const ValueKey('ir-recompensas')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byIcon(Icons.card_giftcard));
+    await tester.tap(find.byKey(const ValueKey('ir-recompensas')));
     await tester.pumpAndSettle();
     expect(find.text('⭐ 200 pts'), findsOneWidget);
   });
 
-  testWidgets('turista ve mapa y educación, sin puntos', (tester) async {
-    await _start(tester, UserRole.tourist);
-    expect(find.text('Bienvenido a Rapa Nui'), findsOneWidget);
+  testWidgets('perfil muestra insignia y CO₂ evitado', (tester) async {
+    final db = await _start(tester, UserRole.resident);
+    await db.doc('usuarios/u1').update({
+      'registros': 1,
+      'kgTotal': 2.0,
+      'kgPorMaterial': {'aluminum': 2.0},
+    });
+    await tester.tap(find.text('Perfil'));
+    await tester.pumpAndSettle();
+    expect(find.text('🏅 Huella'), findsOneWidget);
+    expect(find.text('18.0 kg'), findsOneWidget, reason: '2 kg de latas');
+  });
+
+  testWidgets('vecino se une a su sector y su reciclaje suma al sector', (
+    tester,
+  ) async {
+    final db = await _start(tester, UserRole.resident);
+    await db.doc('sectores/tahai').set(Sector.newData('Tahai'));
+    await db.doc('sectores/moeroa').set(Sector.newData('Moeroa'));
+    await tester.tap(find.text('Comunidad'));
+    await tester.pumpAndSettle();
+    expect(find.text('Sector Tahai'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('unirse-sector')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Tahai').last);
+    await tester.pumpAndSettle();
+    expect((await db.doc('usuarios/u1').get()).data()!['sector'], 'tahai');
+    expect((await db.doc('sectores/tahai').get()).data()!['vecinos'], 1);
+    expect(find.text('Tu equipo'), findsOneWidget);
+
+    await tester.tap(find.text('Inicio'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('ir-registrar')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('material-glass')));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('registrar')),
+      200,
+      scrollable: find
+          .ancestor(
+            of: find.byKey(const ValueKey('material-glass')),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    await tester.tap(find.byKey(const ValueKey('registrar')));
+    await tester.pumpAndSettle();
+    final sector = (await db.doc('sectores/tahai').get()).data()!;
+    expect(sector['puntos'], 100);
+    expect((sector['kgMes'] as Map).values.single, 1);
+  });
+
+  testWidgets('aviso municipal aparece en la campanita', (tester) async {
+    final db = await _start(tester, UserRole.resident);
+    await db.collection('avisos').add({
+      'titulo': 'Corte de agua',
+      'texto': 'Mañana de 9 a 12 en Hanga Roa.',
+      'tipo': 'emergencia',
+      'creadoEn': Timestamp.now(),
+    });
+    await tester.pumpAndSettle();
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('campanita')),
+        matching: find.text('1'),
+      ),
+      findsOneWidget,
+    );
+    await tester.tap(find.byKey(const ValueKey('campanita')));
+    await tester.pumpAndSettle();
+    expect(find.text('Corte de agua'), findsOneWidget);
+    await tester.tap(find.text('Marcar leídas'));
+    await tester.pumpAndSettle();
+    expect(
+      (await db.doc('usuarios/u1').get()).data()!['avisosLeidosHasta'],
+      isNotNull,
+    );
+  });
+
+  testWidgets('turista parte en el mapa y puede cambiar a inglés', (
+    tester,
+  ) async {
+    final db = await _start(tester, UserRole.tourist);
+    expect(find.text('Puntos limpios'), findsWidgets);
+    expect(find.text('Mi visita'), findsOneWidget);
+    expect(find.text('Comunidad'), findsNothing);
     expect(find.textContaining('pts'), findsNothing);
-    expect(find.text('Ver puntos de reciclaje cercanos'), findsOneWidget);
-    expect(find.text('Recompensas'), findsNothing);
+    expect(find.byKey(const ValueKey('vananga-fab')), findsNothing);
+
+    await tester.tap(find.text('Mi visita'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('idioma-en')));
+    await tester.pumpAndSettle();
+    expect((await db.doc('usuarios/u1').get()).data()!['idioma'], 'en');
+    expect(find.text('My visit'), findsWidgets);
+    expect(find.text('Recycling points'), findsOneWidget);
   });
 
   testWidgets('Vanaŋa flotante aparece y abre el chat', (tester) async {
-    await _start(tester, UserRole.tourist);
+    await _start(tester, UserRole.resident);
     expect(find.byKey(const ValueKey('vananga-fab')), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('vananga-fab')));
     await tester.pumpAndSettle();
-    expect(find.text('Traductor Rapa Nui'), findsOneWidget);
+    expect(find.text('Asistente de lengua rapanui'), findsOneWidget);
+    await tester.tap(find.text('¿Cómo se dice gracias?'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Maururu'), findsOneWidget);
     expect(find.byKey(const ValueKey('vananga-fab')), findsNothing);
   });
 
   testWidgets('funcionario entra al panel municipal', (tester) async {
     await _start(tester, UserRole.municipal);
-    expect(find.text('Panel Municipal'), findsOneWidget);
+    expect(find.textContaining('Panel Municipal'), findsOneWidget);
+    expect(find.text('Retiros pendientes'), findsOneWidget);
     expect(find.byType(NavigationBar), findsNothing);
     expect(find.byKey(const ValueKey('vananga-fab')), findsNothing);
   });
@@ -127,6 +227,6 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('perfil-tourist')));
     await tester.pumpAndSettle();
     expect((await db.doc('usuarios/u1').get()).data()!['rol'], 'tourist');
-    expect(find.text('Bienvenido a Rapa Nui'), findsOneWidget);
+    expect(find.text('Mi visita'), findsOneWidget);
   });
 }

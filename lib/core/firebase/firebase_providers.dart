@@ -19,4 +19,7 @@ abstract final class Col {
   static const puntosLimpios = 'puntos_limpios';
   static const retiros = 'solicitudes_retiro';
   static const config = 'config';
+  static const sectores = 'sectores';
+  static const avisos = 'avisos';
+  static const contenido = 'contenido_educativo';
 }

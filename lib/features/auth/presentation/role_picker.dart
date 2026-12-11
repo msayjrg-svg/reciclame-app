@@ -14,45 +14,105 @@ class RolePicker extends StatelessWidget {
   final UserRole? selected;
   final ValueChanged<UserRole> onChanged;
 
-  static const icons = {
-    UserRole.resident: Icons.home_outlined,
-    UserRole.tourist: Icons.luggage_outlined,
-    UserRole.municipal: Icons.account_balance_outlined,
+  /// Emoji y colores de cada tarjeta, como en el prototipo web.
+  static const emojis = {
+    UserRole.resident: '🏠',
+    UserRole.tourist: '🧳',
+    UserRole.municipal: '🏛️',
+  };
+  static const colors = {
+    UserRole.resident: Color(0xFF10B981),
+    UserRole.tourist: Color(0xFF0EA5E9),
+    UserRole.municipal: Color(0xFF8B5CF6),
   };
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     return Column(
       children: [
         for (final role in UserRole.values)
-          Card(
-            margin: const EdgeInsets.only(bottom: 12),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(16),
-              side: BorderSide(
-                color: selected == role ? scheme.primary : Colors.black12,
-                width: selected == role ? 2 : 1,
-              ),
-            ),
-            child: ListTile(
+          Padding(
+            padding: const EdgeInsets.only(bottom: 14),
+            child: _RoleCard(
               key: ValueKey('perfil-${role.name}'),
-              contentPadding: const EdgeInsets.all(14),
-              leading: Icon(icons[role], size: 34),
-              title: Text(
-                role.label,
-                style: const TextStyle(fontWeight: FontWeight.w600),
-              ),
-              subtitle: Text(
-                role == UserRole.municipal
-                    ? 'Cuentas habilitadas por la Municipalidad de Isla de Pascua. Ingresa con el correo institucional entregado.'
-                    : role.description,
-              ),
+              emoji: emojis[role]!,
+              color: colors[role]!,
+              title: role.label,
+              text: role == UserRole.municipal
+                  ? 'Panel de administración, indicadores y reportes. La cuenta la habilita la Municipalidad de Isla de Pascua.'
+                  : role.description,
+              selected: selected == role,
               enabled: role != UserRole.municipal,
               onTap: () => onChanged(role),
             ),
           ),
       ],
+    );
+  }
+}
+
+class _RoleCard extends StatelessWidget {
+  const _RoleCard({
+    super.key,
+    required this.emoji,
+    required this.color,
+    required this.title,
+    required this.text,
+    required this.selected,
+    required this.enabled,
+    required this.onTap,
+  });
+
+  final String emoji;
+  final Color color;
+  final String title;
+  final String text;
+  final bool selected;
+  final bool enabled;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Opacity(
+      opacity: enabled ? 1 : 0.75,
+      child: Material(
+        color: color.withValues(alpha: selected ? 0.16 : 0.07),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(18),
+          side: BorderSide(color: color, width: selected ? 3 : 1.6),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: enabled ? onTap : null,
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(emoji, style: const TextStyle(fontSize: 34)),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 16,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(text, style: const TextStyle(height: 1.35)),
+                    ],
+                  ),
+                ),
+                if (selected) Icon(Icons.check_circle, color: color),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

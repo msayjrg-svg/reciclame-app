@@ -33,7 +33,8 @@ class VanangaFab extends ConsumerWidget {
         final loc = config.isEmpty ? '/' : config.last.matchedLocation;
         final visible =
             profile != null &&
-            profile.role != UserRole.municipal &&
+            // El turista tiene a Vanaŋa en su barra inferior.
+            profile.role == UserRole.resident &&
             !_hiddenOn.contains(loc) &&
             !loc.startsWith('/admin');
         if (!visible) return const SizedBox.shrink();

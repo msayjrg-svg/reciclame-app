@@ -11,6 +11,8 @@ import '../../pickup/domain/pickup_request.dart';
 import '../../rewards/data/rewards_repository.dart';
 import '../../rewards/domain/reward.dart';
 import '../data/seed_data.dart';
+import 'admin_content.dart';
+import 'admin_summary.dart';
 
 final _allRedemptions = StreamProvider<List<Redemption>>(
   (ref) => ref.watch(rewardsRepositoryProvider).watchAllRedemptions(),
@@ -29,10 +31,22 @@ class AdminScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return DefaultTabController(
-      length: 4,
+      length: 8,
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('Panel Municipal'),
+          title: const Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                '🏛️ Panel Municipal — Recíclame',
+                style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18),
+              ),
+              Text(
+                'Ilustre Municipalidad de Isla de Pascua',
+                style: TextStyle(fontSize: 12, color: Colors.white70),
+              ),
+            ],
+          ),
           actions: [
             PopupMenuButton<String>(
               onSelected: (v) async {
@@ -60,15 +74,28 @@ class AdminScreen extends ConsumerWidget {
             unselectedLabelColor: Colors.white70,
             indicatorColor: Colors.white,
             tabs: [
+              Tab(text: 'Resumen'),
               Tab(text: 'Canjes'),
               Tab(text: 'Retiros'),
               Tab(text: 'Recompensas'),
+              Tab(text: 'Avisos'),
+              Tab(text: 'Comunidad'),
+              Tab(text: 'Tips'),
               Tab(text: 'Videos'),
             ],
           ),
         ),
         body: const TabBarView(
-          children: [_Redemptions(), _Pickups(), _Rewards(), _Videos()],
+          children: [
+            AdminSummary(),
+            _Redemptions(),
+            _Pickups(),
+            _Rewards(),
+            AdminNotices(),
+            AdminCommunity(),
+            AdminTips(),
+            _Videos(),
+          ],
         ),
       ),
     );

@@ -11,7 +11,10 @@ import '../domain/recyclable_material.dart';
 
 /// Registrar reciclaje (caso de uso central, RF-03 + RF-08).
 class RegisterRecyclingScreen extends ConsumerStatefulWidget {
-  const RegisterRecyclingScreen({super.key});
+  const RegisterRecyclingScreen({super.key, this.initialMaterial});
+
+  /// Material ya elegido (por ejemplo, desde la misión del día).
+  final RecyclableMaterial? initialMaterial;
 
   @override
   ConsumerState<RegisterRecyclingScreen> createState() =>
@@ -28,7 +31,7 @@ class _RegisterRecyclingScreenState
     RecyclableMaterial.organic: Icons.eco_outlined,
   };
 
-  RecyclableMaterial? _material;
+  late RecyclableMaterial? _material = widget.initialMaterial;
   double _kg = 1;
   late final _kgCtrl = TextEditingController(text: '1');
   bool _saving = false;
@@ -59,6 +62,7 @@ class _RegisterRecyclingScreenState
             material: _material!,
             kg: _kg,
             table: ref.read(pointsTableProvider).value,
+            sector: ref.read(currentProfileProvider).value?.sector,
           );
       if (!mounted) return;
       showSnack(

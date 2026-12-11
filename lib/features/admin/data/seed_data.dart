@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../../../core/firebase/firebase_providers.dart';
+import '../../community/domain/sector.dart';
 import '../../recycling/domain/recyclable_material.dart';
 
 /// Datos iniciales que el funcionario municipal carga con un botón.
@@ -126,5 +127,40 @@ Future<void> loadSeedData(FirebaseFirestore db) async {
       'orden': order++,
     }),
   );
+  // Comunidad Umanga: sectores de ejemplo. Solo se crean los que faltan,
+  // para no borrar los puntos que ya sumaron.
+  const sectors = {
+    'tahai': 'Tahai',
+    'moeroa': 'Moeroa',
+    'hanga-roa-centro': 'Hanga Roa Centro',
+    'mataveri': 'Mataveri',
+    'vai-a-repa': 'Vai a Repa',
+  };
+  final existing = (await db.collection(Col.sectores).get()).docs
+      .map((d) => d.id)
+      .toSet();
+  sectors.forEach((id, name) {
+    if (!existing.contains(id)) {
+      batch.set(db.collection(Col.sectores).doc(id), Sector.newData(name));
+    }
+  });
+  final challenge = db.collection(Col.config).doc('desafio');
+  if (!(await challenge.get()).exists) {
+    batch.set(challenge, {
+      'titulo': Challenge.defaults.title,
+      'metaKg': Challenge.defaults.goalKg,
+    });
+  }
+  // Aviso de bienvenida (solo si aún no hay avisos).
+  if ((await db.collection(Col.avisos).limit(1).get()).docs.isEmpty) {
+    batch.set(db.collection(Col.avisos).doc('bienvenida'), {
+      'titulo': '¡Bienvenido/a a Recíclame!',
+      'texto':
+          'Registra tu reciclaje, suma puntos para tu sector y canjéalos por '
+          'recompensas. Aquí verás los avisos de la municipalidad.',
+      'tipo': 'informacion',
+      'creadoEn': FieldValue.serverTimestamp(),
+    });
+  }
   await batch.commit();
 }

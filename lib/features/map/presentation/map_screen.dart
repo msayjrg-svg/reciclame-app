@@ -9,6 +9,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../app/theme.dart';
+import '../../../core/i18n/lang.dart';
+import '../../../core/widgets/brand.dart';
 import '../../../core/widgets/feedback.dart';
 import '../data/clean_points_repository.dart';
 import '../domain/clean_point.dart';
@@ -48,6 +50,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final lang = ref.watch(langProvider);
     final points = ref.watch(cleanPointsProvider).value ?? const [];
     final me = ref.watch(userPositionProvider).value;
     const distance = Distance();
@@ -58,7 +61,10 @@ class _MapScreenState extends ConsumerState<MapScreen> {
       );
     }
     return Scaffold(
-      appBar: AppBar(title: const Text('Puntos limpios')),
+      appBar: AppBar(
+        title: Text(lang.t('Puntos limpios', 'Recycling points')),
+        actions: const [NoticeBell()],
+      ),
       body: Column(
         children: [
           SizedBox(
@@ -149,6 +155,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
   }
 
   void _showDetails(CleanPoint p, LatLng? me) {
+    final lang = ref.read(langProvider);
     final meters = me == null ? null : const Distance()(me, p.position);
     showModalBottomSheet<void>(
       context: context,
@@ -176,8 +183,8 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                   const SizedBox(width: 4),
                   Text(
                     meters < 1000
-                        ? '${meters.round()} m de tu ubicación'
-                        : '${(meters / 1000).toStringAsFixed(1)} km de tu ubicación',
+                        ? '${meters.round()} m ${lang.t('de tu ubicación', 'from you')}'
+                        : '${(meters / 1000).toStringAsFixed(1)} km ${lang.t('de tu ubicación', 'from you')}',
                   ),
                 ],
               ),
@@ -185,7 +192,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
             FilledButton.icon(
               onPressed: () => _navigate(p),
               icon: const Icon(Icons.directions),
-              label: const Text('Cómo llegar'),
+              label: Text(lang.t('Cómo llegar', 'Get directions')),
             ),
           ],
         ),
