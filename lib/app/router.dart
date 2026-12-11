@@ -39,7 +39,6 @@ final routerProvider = Provider<GoRouter>((ref) {
     '/inicio/registrar',
     '/inicio/historial',
     '/inicio/recompensas',
-    '/recompensas',
     '/inicio/retiro',
   ];
 
@@ -108,14 +107,6 @@ final routerProvider = Provider<GoRouter>((ref) {
                     builder: (_, _) => const PickupScreen(),
                   ),
                 ],
-              ),
-            ],
-          ),
-          StatefulShellBranch(
-            routes: [
-              GoRoute(
-                path: '/recompensas',
-                builder: (_, _) => const RewardsScreen(),
               ),
             ],
           ),

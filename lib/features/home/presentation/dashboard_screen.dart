@@ -72,7 +72,7 @@ class DashboardScreen extends ConsumerWidget {
         _QuickAction(
           Icons.card_giftcard,
           'Recompensas',
-          () => context.go('/recompensas'),
+          () => context.push('/inicio/recompensas'),
         ),
         _QuickAction(
           Icons.local_shipping_outlined,

@@ -82,8 +82,17 @@ void main() {
       hasLength(1),
     );
 
-    // Recompensas está en la barra inferior del residente.
-    await tester.tap(find.text('Recompensas').last);
+    // Recompensas se abre desde los accesos del Inicio (no en la barra).
+    expect(
+      find.descendant(
+        of: find.byType(NavigationBar),
+        matching: find.text('Recompensas'),
+      ),
+      findsNothing,
+    );
+    await tester.ensureVisible(find.byIcon(Icons.card_giftcard));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.card_giftcard));
     await tester.pumpAndSettle();
     expect(find.text('⭐ 200 pts'), findsOneWidget);
   });

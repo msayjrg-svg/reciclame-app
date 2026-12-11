@@ -114,11 +114,11 @@ flutter:
   # see https://flutter.dev/to/font-from-package
 
 # Ícono de la app (moai + reciclaje). Regenerar con:
-#   python3 assets/branding/gen_icon.py && dart run flutter_launcher_icons
+#   python3 assets/branding/gen_icon_v2.py && dart run flutter_launcher_icons
 flutter_launcher_icons:
   android: true
   ios: true
   image_path: assets/branding/icon.png
-  adaptive_icon_background: "#3D2FB5"
+  adaptive_icon_background: "#FFFFFF"
   adaptive_icon_foreground: assets/branding/icon_fg.png
   remove_alpha_ios: true

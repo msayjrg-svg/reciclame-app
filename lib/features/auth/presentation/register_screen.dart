@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/widgets/feedback.dart';
 import '../data/auth_repository.dart';
 import '../domain/user_role.dart';
+import 'google_button.dart';
 import 'role_picker.dart';
 
 class RegisterScreen extends ConsumerStatefulWidget {
@@ -104,6 +105,19 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
               child: const Text('Crear cuenta'),
             ),
             if (_busy) const LinearProgressIndicator(),
+            const SizedBox(height: 20),
+            const Row(
+              children: [
+                Expanded(child: Divider()),
+                Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 8),
+                  child: Text('o, sin crear contraseña'),
+                ),
+                Expanded(child: Divider()),
+              ],
+            ),
+            const SizedBox(height: 12),
+            const GoogleButton(),
           ],
         ),
       ),

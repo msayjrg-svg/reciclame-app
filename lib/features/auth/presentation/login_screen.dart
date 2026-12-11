@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/widgets/feedback.dart';
 import '../data/auth_repository.dart';
+import 'google_button.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
@@ -95,14 +96,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               child: const Text('Ingresar'),
             ),
             const SizedBox(height: 12),
-            OutlinedButton.icon(
-              style: OutlinedButton.styleFrom(
-                minimumSize: const Size.fromHeight(52),
-              ),
-              onPressed: _busy ? null : () => _run(auth.signInWithGoogle),
-              icon: const Icon(Icons.g_mobiledata, size: 30),
-              label: const Text('Continuar con Google'),
-            ),
+            const GoogleButton(),
             const SizedBox(height: 16),
             TextButton(
               onPressed: () => context.pushReplacement('/registro'),

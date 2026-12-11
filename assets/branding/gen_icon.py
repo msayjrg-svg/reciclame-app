@@ -1,6 +1,6 @@
-"""Genera el ícono de Recíclame: moai + flechas de reciclaje.
+"""Moai del botón de Vanaŋa (vananga_moai.png).
 
-Uso: python3 gen_icon.py  -> icon.svg, icon.png (1024), icon_fg.png (adaptativo)
+El ícono de la app ahora se genera con gen_icon_v2.py.
 """
 import math
 import cairosvg
@@ -61,14 +61,6 @@ def svg(background=True):
     s += moai(scale=0.86, tx=72, ty=84)
     s += '</svg>'
     return s
-
-open("icon.svg", "w").write(svg())
-cairosvg.svg2png(bytestring=svg().encode(), write_to="icon.png", output_width=1024, output_height=1024)
-# Primer plano para ícono adaptativo de Android (fondo aparte, zona segura 66%).
-fg = svg(background=False).replace('<svg ', '<svg ', 1)
-inner = fg  # el plugin agrega un margen de 16%
-cairosvg.svg2png(bytestring=inner.encode(), write_to="icon_fg.png", output_width=1024, output_height=1024)
-print("ok")
 
 # Moai solo, fondo transparente, para el botón de Vanaŋa.
 m = ('<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="330 230 364 600">'

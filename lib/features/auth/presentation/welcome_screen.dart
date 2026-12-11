@@ -2,6 +2,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme.dart';
+import 'google_button.dart';
 
 class WelcomeScreen extends StatelessWidget {
   const WelcomeScreen({super.key});
@@ -53,6 +54,8 @@ class WelcomeScreen extends StatelessWidget {
                   icon: const Icon(Icons.check),
                   label: const Text('Iniciar sesión'),
                 ),
+                const SizedBox(height: 12),
+                const GoogleButton(onDark: true),
                 const SizedBox(height: 12),
                 OutlinedButton.icon(
                   style: OutlinedButton.styleFrom(
