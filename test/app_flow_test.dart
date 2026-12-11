@@ -204,6 +204,16 @@ void main() {
   testWidgets('Vanaŋa flotante aparece y abre el chat', (tester) async {
     await _start(tester, UserRole.resident);
     expect(find.byKey(const ValueKey('vananga-fab')), findsOneWidget);
+    // Se puede arrastrar: al soltarlo queda pegado al borde izquierdo.
+    final before = tester.getTopLeft(find.byKey(const ValueKey('vananga-fab')));
+    await tester.drag(
+      find.byKey(const ValueKey('vananga-fab')),
+      const Offset(-250, -200),
+    );
+    await tester.pumpAndSettle();
+    final after = tester.getTopLeft(find.byKey(const ValueKey('vananga-fab')));
+    expect(after.dx, lessThan(20));
+    expect(after.dy, lessThan(before.dy));
     await tester.tap(find.byKey(const ValueKey('vananga-fab')));
     await tester.pumpAndSettle();
     expect(find.text('Asistente de lengua rapanui'), findsOneWidget);

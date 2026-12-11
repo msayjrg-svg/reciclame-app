@@ -2,7 +2,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../app/theme.dart';
 import '../../auth/data/auth_repository.dart';
 import '../../auth/domain/user_role.dart';
 
@@ -38,80 +37,87 @@ class VanangaFab extends ConsumerWidget {
             !_hiddenOn.contains(loc) &&
             !loc.startsWith('/admin');
         if (!visible) return const SizedBox.shrink();
-        // Sobre la barra inferior (80) cuando la hay.
-        final inShell = !loc.startsWith('/vananga');
-        return Positioned(
-          right: 16,
-          bottom: (inShell ? 88 : 24) + MediaQuery.paddingOf(context).bottom,
-          // Material transparente: da estilo de texto correcto fuera del Navigator.
-          child: Material(
-            type: MaterialType.transparency,
-            child: Semantics(
-              label: 'Abrir Vanaŋa',
-              button: true,
-              child: GestureDetector(
-                key: const ValueKey('vananga-fab'),
-                onTap: () => router.push('/vananga'),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      width: 64,
-                      height: 64,
-                      padding: const EdgeInsets.fromLTRB(14, 8, 14, 4),
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        // Mar de Rapa Nui al atardecer.
-                        gradient: const LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [ReciclameColors.violet, Color(0xFF0E7490)],
-                        ),
-                        // Anillo rojo del pukao (tocado de escoria volcánica).
-                        border: Border.all(
-                          color: const Color(0xFFB5543C),
-                          width: 3,
-                        ),
-                        boxShadow: const [
-                          BoxShadow(
-                            blurRadius: 8,
-                            color: Colors.black26,
-                            offset: Offset(0, 3),
-                          ),
-                        ],
-                      ),
-                      child: Image.asset(
-                        'assets/branding/vananga_moai.png',
-                        fit: BoxFit.contain,
-                      ),
-                    ),
-                    Container(
-                      margin: const EdgeInsets.only(top: 2),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 1,
-                      ),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFB5543C),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: const Text(
-                        'Vanaŋa',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
-                          decoration: TextDecoration.none,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+        return _DraggableVananga(router: router);
+      },
+    );
+  }
+}
+
+/// Botón de Vanaŋa que se puede arrastrar. Al soltarlo se acomoda al
+/// borde más cercano para no tapar el contenido.
+class _DraggableVananga extends StatefulWidget {
+  const _DraggableVananga({required this.router});
+
+  /// Se recibe desde afuera: el botón vive fuera del Navigator.
+  final GoRouter router;
+
+  static const size = Size(86, 92);
+
+  @override
+  State<_DraggableVananga> createState() => _DraggableVanangaState();
+}
+
+class _DraggableVanangaState extends State<_DraggableVananga> {
+  /// Posición (esquina superior izquierda). Null = abajo a la derecha.
+  Offset? _pos;
+  bool _dragging = false;
+
+  Offset _clamp(Offset p, Size screen, EdgeInsets pad) {
+    const s = _DraggableVananga.size;
+    return Offset(
+      p.dx.clamp(4, screen.width - s.width - 4),
+      p.dy.clamp(pad.top + 4, screen.height - s.height - pad.bottom - 84),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final screen = MediaQuery.sizeOf(context);
+    final pad = MediaQuery.paddingOf(context);
+    const s = _DraggableVananga.size;
+    final pos = _clamp(
+      _pos ??
+          Offset(
+            screen.width - s.width - 10,
+            screen.height - s.height - pad.bottom - 92,
+          ),
+      screen,
+      pad,
+    );
+    return AnimatedPositioned(
+      duration: _dragging ? Duration.zero : const Duration(milliseconds: 220),
+      curve: Curves.easeOut,
+      left: pos.dx,
+      top: pos.dy,
+      child: Semantics(
+        label: 'Abrir Vanaŋa. Puedes arrastrarlo.',
+        button: true,
+        child: GestureDetector(
+          key: const ValueKey('vananga-fab'),
+          onTap: () => widget.router.push('/vananga'),
+          onPanStart: (_) => setState(() {
+            _dragging = true;
+            _pos = pos;
+          }),
+          onPanUpdate: (d) =>
+              setState(() => _pos = _clamp(_pos! + d.delta, screen, pad)),
+          onPanEnd: (_) => setState(() {
+            _dragging = false;
+            final left = _pos!.dx + s.width / 2 < screen.width / 2;
+            _pos = Offset(left ? 6 : screen.width - s.width - 6, _pos!.dy);
+          }),
+          child: AnimatedScale(
+            scale: _dragging ? 1.08 : 1,
+            duration: const Duration(milliseconds: 120),
+            child: Image.asset(
+              'assets/branding/vananga_fab.png',
+              width: s.width,
+              height: s.height,
+              fit: BoxFit.contain,
             ),
           ),
-        );
-      },
+        ),
+      ),
     );
   }
 }
