@@ -40,11 +40,12 @@ class HeroHeader extends StatelessWidget {
       ),
       child: Stack(
         children: [
-          // Ícono decorativo de fondo (como el del prototipo).
+          // Glifos rongorongo de adorno en el borde inferior.
           const Positioned(
-            right: -18,
-            bottom: -12,
-            child: Icon(Icons.recycling, size: 120, color: Colors.white10),
+            left: 24,
+            right: 24,
+            bottom: 6,
+            child: GlyphBand(opacity: 0.16, height: 16),
           ),
           SafeArea(
             bottom: false,
@@ -279,6 +280,44 @@ class SoftCard extends StatelessWidget {
       borderRadius: BorderRadius.circular(18),
       clipBehavior: Clip.antiAlias,
       child: Padding(padding: EdgeInsets.all(padding), child: child),
+    );
+  }
+}
+
+/// Franja de glifos rongorongo (tablillas de Rapa Nui) como adorno.
+class GlyphBand extends StatelessWidget {
+  const GlyphBand({
+    super.key,
+    this.color = Colors.white,
+    this.opacity = 0.35,
+    this.height = 22,
+    this.second = false,
+  });
+
+  final Color color;
+  final double opacity;
+  final double height;
+
+  /// Usa la segunda línea de glifos (para variar).
+  final bool second;
+
+  @override
+  Widget build(BuildContext context) {
+    return Opacity(
+      opacity: opacity,
+      child: SizedBox(
+        height: height,
+        child: Image.asset(
+          second
+              ? 'assets/branding/rongorongo_2.png'
+              : 'assets/branding/rongorongo_1.png',
+          color: color,
+          colorBlendMode: BlendMode.srcIn,
+          fit: BoxFit.cover,
+          alignment: Alignment.centerLeft,
+          excludeFromSemantics: true,
+        ),
+      ),
     );
   }
 }

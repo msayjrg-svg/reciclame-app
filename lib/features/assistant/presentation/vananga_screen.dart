@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../app/theme.dart';
 import '../../../core/i18n/lang.dart';
+import '../../../core/widgets/brand.dart';
 import '../../../core/widgets/feedback.dart';
 import '../domain/vananga.dart';
 
@@ -112,6 +113,12 @@ class _VanangaScreenState extends ConsumerState<VanangaScreen> {
               controller: _scroll,
               padding: const EdgeInsets.all(16),
               children: [
+                const GlyphBand(
+                  color: ReciclameColors.indigo,
+                  opacity: 0.18,
+                  height: 18,
+                ),
+                const SizedBox(height: 14),
                 _Bubble(text: greeting, fromUser: false),
                 for (final (fromUser, text) in _messages)
                   _Bubble(text: text, fromUser: fromUser),

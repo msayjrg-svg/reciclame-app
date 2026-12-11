@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/widgets/brand.dart';
 import '../../../core/widgets/feedback.dart';
 import '../data/auth_repository.dart';
 import '../domain/user_role.dart';
@@ -178,6 +179,8 @@ class _AccessScreenState extends ConsumerState<AccessScreen> {
                   '¿Primera vez? Crear cuenta de ${role.label.toLowerCase()}',
                 ),
               ),
+            const SizedBox(height: 24),
+            GlyphBand(color: color, opacity: 0.25, second: true),
           ],
         ),
       ),

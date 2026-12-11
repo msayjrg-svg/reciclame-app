@@ -2,6 +2,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme.dart';
+import '../../../core/widgets/brand.dart';
 import 'role_picker.dart';
 
 /// Paso 2 del ingreso: ¿cuál es tu perfil? (RF-01).
@@ -53,6 +54,8 @@ class ChooseRoleScreen extends StatelessWidget {
             allowMunicipal: true,
             onChanged: (role) => context.push('/acceso/${role.name}'),
           ),
+          const SizedBox(height: 18),
+          const GlyphBand(color: ReciclameColors.indigo, opacity: 0.22),
         ],
       ),
     );
