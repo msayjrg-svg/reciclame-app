@@ -1,11 +1,16 @@
-# Ícono oficial de Recíclame
+# Ícono oficial de Recíclame (opción 3, "Moderno")
 
-`icon.png` (fondo blanco) e `icon_fg.png` (capa transparente para el ícono
-adaptable de Android) salen de la imagen que entregó Mario: flechas de
-reciclaje azules con la isla de Rapa Nui y un moai. Se limpió el fondo, se
-amplió a 1024 px, se le dio más nitidez y color.
+Elegido por Mario: degradado verde a azul, flechas de reciclaje blancas y la
+isla de Rapa Nui con el moai (recortada de su imagen) con borde blanco.
 
-Para regenerar los íconos del teléfono:
+- `icon.png`: ícono completo (iOS y Android antiguos).
+- `icon_bg.png` + `icon_fg.png`: fondo y figura del ícono adaptable de Android.
+- `logo.png`: logo con esquinas redondeadas para las pantallas de la app.
+
+Se generan con `/mnt/project-files/diseno/logos/gen.py` (SVG renderizado con
+Chromium). Para regenerar los íconos del teléfono:
 
     dart run flutter_launcher_icons
     git checkout ios/Runner.xcodeproj/project.pbxproj
+
+`emblema.png` (opción 2, "Emblema") se usa en la pantalla de bienvenida.

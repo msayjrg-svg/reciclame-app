@@ -79,6 +79,7 @@ flutter:
     - assets/branding/vananga_moai.png
     - assets/branding/vananga_fab.png
     - assets/branding/logo.png
+    - assets/branding/emblema.png
     - assets/branding/rongorongo_1.png
     - assets/branding/rongorongo_2.png
 
@@ -124,6 +125,6 @@ flutter_launcher_icons:
   android: true
   ios: true
   image_path: assets/branding/icon.png
-  adaptive_icon_background: "#FFFFFF"
+  adaptive_icon_background: "assets/branding/icon_bg.png"
   adaptive_icon_foreground: assets/branding/icon_fg.png
   remove_alpha_ios: true

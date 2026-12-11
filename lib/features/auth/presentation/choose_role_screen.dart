@@ -21,17 +21,8 @@ class ChooseRoleScreen extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
         children: [
           Center(
-            child: Container(
-              width: 76,
-              height: 76,
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(20),
-                boxShadow: const [
-                  BoxShadow(color: Color(0x22000000), blurRadius: 12),
-                ],
-              ),
+            child: SizedBox.square(
+              dimension: 84,
               child: Image.asset('assets/branding/logo.png'),
             ),
           ),

@@ -46,11 +46,9 @@ class WelcomeScreen extends StatelessWidget {
                   const Spacer(),
                   Center(
                     child: Container(
-                      width: 150,
-                      height: 150,
-                      padding: const EdgeInsets.all(14),
+                      width: 190,
+                      height: 190,
                       decoration: BoxDecoration(
-                        color: Colors.white,
                         shape: BoxShape.circle,
                         boxShadow: [
                           BoxShadow(
@@ -60,9 +58,8 @@ class WelcomeScreen extends StatelessWidget {
                           ),
                         ],
                       ),
-                      child: ClipOval(
-                        child: Image.asset('assets/branding/logo.png'),
-                      ),
+                      // Emblema elegido por Mario para la bienvenida.
+                      child: Image.asset('assets/branding/emblema.png'),
                     ),
                   ),
                   const SizedBox(height: 26),
