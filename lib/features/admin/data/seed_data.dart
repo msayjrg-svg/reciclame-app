@@ -87,11 +87,44 @@ Future<void> loadSeedData(FirebaseFirestore db) async {
     }),
   );
 
-  batch.set(db.collection('contenido_educativo').doc('video-plastico'), {
-    'tipo': 'video',
-    'titulo': 'Plástico: de fantástico a trágico (ONU Medio Ambiente)',
-    'url': 'https://www.unep.org/es/noticias-y-reportajes/video/plastico-de-fantastico-tragico',
-    'etiqueta': 'Contaminación mundial',
-  });
+  // Videos sugeridos (revisar y reemplazar por los definitivos desde el
+  // panel municipal, pestaña Videos).
+  const videos = {
+    'video-plastico': (
+      'Plástico: de fantástico a trágico',
+      'https://www.unep.org/es/noticias-y-reportajes/video/plastico-de-fantastico-tragico',
+      'Contaminación mundial · ONU Medio Ambiente',
+    ),
+    'video-ruta-plastico': (
+      'La Ruta del Plástico: Rapa Nui, la isla de plástico',
+      'https://www.nationalgeographicla.com/video/tv/explorer-investigation-la-ruta-del-plastico-rapa-nui-la-isla-de-plastico',
+      'Rapa Nui · National Geographic',
+    ),
+    'video-pbs-rapanui': (
+      'Rapa Nui contra toneladas de plástico (en inglés)',
+      'https://www.pbs.org/newshour/extra/daily-videos/pristine-rapa-nui-easter-island-battles-tons-of-plastic-pollution',
+      'Rapa Nui · PBS NewsHour',
+    ),
+    'video-mil-kilos': (
+      'Mil kilos de basura recolectados en Rapa Nui',
+      'https://www.chilevision.cl/noticias/reportajes/cronicas/mil-kilos-de-basura-fueron-recolectados-en-rapa-nui/',
+      'Rapa Nui · Chilevisión',
+    ),
+    'video-reciclar-cumbia': (
+      'Reciclar es la cumbia (campaña del Gobierno de Chile)',
+      'https://www.eldinamo.cl/pais/2023/09/14/video-reciclar-es-la-cumbia-grupo-red-reversiona-un-clasico-para-campana-del-gobierno/',
+      'Cómo reciclar · Campaña nacional',
+    ),
+  };
+  var order = 0;
+  videos.forEach(
+    (id, v) => batch.set(db.collection('contenido_educativo').doc(id), {
+      'tipo': 'video',
+      'titulo': v.$1,
+      'url': v.$2,
+      'etiqueta': v.$3,
+      'orden': order++,
+    }),
+  );
   await batch.commit();
 }

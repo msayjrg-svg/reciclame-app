@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/firebase/firebase_providers.dart';
 import '../../../core/widgets/feedback.dart';
 import '../../auth/data/auth_repository.dart';
+import '../../education/data/videos_repository.dart';
 import '../../pickup/data/pickup_repository.dart';
 import '../../pickup/domain/pickup_request.dart';
 import '../../rewards/data/rewards_repository.dart';
@@ -28,7 +29,7 @@ class AdminScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return DefaultTabController(
-      length: 3,
+      length: 4,
       child: Scaffold(
         appBar: AppBar(
           title: const Text('Panel Municipal'),
@@ -54,6 +55,7 @@ class AdminScreen extends ConsumerWidget {
             ),
           ],
           bottom: const TabBar(
+            isScrollable: true,
             labelColor: Colors.white,
             unselectedLabelColor: Colors.white70,
             indicatorColor: Colors.white,
@@ -61,11 +63,12 @@ class AdminScreen extends ConsumerWidget {
               Tab(text: 'Canjes'),
               Tab(text: 'Retiros'),
               Tab(text: 'Recompensas'),
+              Tab(text: 'Videos'),
             ],
           ),
         ),
         body: const TabBarView(
-          children: [_Redemptions(), _Pickups(), _Rewards()],
+          children: [_Redemptions(), _Pickups(), _Rewards(), _Videos()],
         ),
       ),
     );
@@ -235,6 +238,101 @@ class _Rewards extends ConsumerWidget {
       ),
       floatingActionButton: FloatingActionButton(
         onPressed: () => _edit(context, ref, null),
+        child: const Icon(Icons.add),
+      ),
+    );
+  }
+}
+
+/// Videos de la sección Educación: agregar enlaces (YouTube u otros) y quitar.
+class _Videos extends ConsumerWidget {
+  const _Videos();
+
+  Future<void> _add(BuildContext context, WidgetRef ref) async {
+    final title = TextEditingController();
+    final url = TextEditingController();
+    final tag = TextEditingController();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('Agregar video'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: title,
+              decoration: const InputDecoration(labelText: 'Título'),
+            ),
+            TextField(
+              controller: url,
+              keyboardType: TextInputType.url,
+              decoration: const InputDecoration(
+                labelText: 'Enlace',
+                hintText: 'https://youtu.be/...',
+              ),
+            ),
+            TextField(
+              controller: tag,
+              decoration: const InputDecoration(labelText: 'Tema (opcional)'),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(c, false),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(minimumSize: const Size(100, 44)),
+            onPressed: () => Navigator.pop(c, true),
+            child: const Text('Guardar'),
+          ),
+        ],
+      ),
+    );
+    final link = url.text.trim();
+    if (ok == true &&
+        title.text.trim().isNotEmpty &&
+        (Uri.tryParse(link)?.hasScheme ?? false)) {
+      await ref
+          .read(videosAdminProvider)
+          .add(title: title.text.trim(), url: link, tag: tag.text.trim());
+    } else if (ok == true && context.mounted) {
+      showSnack(
+        context,
+        'Revisa el título y que el enlace empiece con https://',
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final items = ref.watch(videosProvider).value ?? const [];
+    return Scaffold(
+      body: items.isEmpty
+          ? const Center(child: Text('Sin videos. Agrega uno con +.'))
+          : ListView(
+              children: [
+                for (final v in items)
+                  ListTile(
+                    leading: const Icon(Icons.play_circle_outline),
+                    title: Text(v.title),
+                    subtitle: Text(
+                      v.url,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    trailing: IconButton(
+                      tooltip: 'Quitar',
+                      icon: const Icon(Icons.delete_outline),
+                      onPressed: () =>
+                          ref.read(videosAdminProvider).delete(v.id),
+                    ),
+                  ),
+              ],
+            ),
+      floatingActionButton: FloatingActionButton(
+        onPressed: () => _add(context, ref),
         child: const Icon(Icons.add),
       ),
     );

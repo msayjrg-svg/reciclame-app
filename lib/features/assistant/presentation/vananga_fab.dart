@@ -41,34 +41,70 @@ class VanangaFab extends ConsumerWidget {
         final inShell = !loc.startsWith('/vananga');
         return Positioned(
           right: 16,
-          bottom: (inShell ? 96 : 24) + MediaQuery.paddingOf(context).bottom,
-          child: Semantics(
-            label: 'Abrir Vanaŋa',
-            button: true,
-            child: GestureDetector(
-              key: const ValueKey('vananga-fab'),
-              onTap: () => router.push('/vananga'),
-              child: Container(
-                width: 60,
-                height: 60,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: const LinearGradient(
-                    colors: [ReciclameColors.violet, ReciclameColors.indigo],
-                  ),
-                  border: Border.all(color: Colors.white, width: 3),
-                  boxShadow: const [
-                    BoxShadow(
-                      blurRadius: 8,
-                      color: Colors.black26,
-                      offset: Offset(0, 3),
+          bottom: (inShell ? 88 : 24) + MediaQuery.paddingOf(context).bottom,
+          // Material transparente: da estilo de texto correcto fuera del Navigator.
+          child: Material(
+            type: MaterialType.transparency,
+            child: Semantics(
+              label: 'Abrir Vanaŋa',
+              button: true,
+              child: GestureDetector(
+                key: const ValueKey('vananga-fab'),
+                onTap: () => router.push('/vananga'),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 64,
+                      height: 64,
+                      padding: const EdgeInsets.fromLTRB(14, 8, 14, 4),
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        // Mar de Rapa Nui al atardecer.
+                        gradient: const LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [ReciclameColors.violet, Color(0xFF0E7490)],
+                        ),
+                        // Anillo rojo del pukao (tocado de escoria volcánica).
+                        border: Border.all(
+                          color: const Color(0xFFB5543C),
+                          width: 3,
+                        ),
+                        boxShadow: const [
+                          BoxShadow(
+                            blurRadius: 8,
+                            color: Colors.black26,
+                            offset: Offset(0, 3),
+                          ),
+                        ],
+                      ),
+                      child: Image.asset(
+                        'assets/branding/vananga_moai.png',
+                        fit: BoxFit.contain,
+                      ),
+                    ),
+                    Container(
+                      margin: const EdgeInsets.only(top: 2),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 1,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFB5543C),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: const Text(
+                        'Vanaŋa',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          decoration: TextDecoration.none,
+                        ),
+                      ),
                     ),
                   ],
-                ),
-                child: const Icon(
-                  Icons.forum_rounded,
-                  color: Colors.white,
-                  size: 28,
                 ),
               ),
             ),
