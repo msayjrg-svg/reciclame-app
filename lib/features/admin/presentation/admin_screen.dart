@@ -78,7 +78,7 @@ class AdminScreen extends ConsumerWidget {
               Tab(text: 'Canjes'),
               Tab(text: 'Retiros'),
               Tab(text: 'Recompensas'),
-              Tab(text: 'Avisos'),
+              Tab(text: 'Difusión'),
               Tab(text: 'Comunidad'),
               Tab(text: 'Tips'),
               Tab(text: 'Videos'),

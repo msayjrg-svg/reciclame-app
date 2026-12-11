@@ -6,6 +6,8 @@ import '../features/admin/presentation/admin_screen.dart';
 import '../features/assistant/presentation/vananga_screen.dart';
 import '../features/auth/data/auth_repository.dart';
 import '../features/auth/domain/user_role.dart';
+import '../features/auth/presentation/access_screen.dart';
+import '../features/auth/presentation/choose_role_screen.dart';
 import '../features/auth/presentation/login_screen.dart';
 import '../features/auth/presentation/profile_selection_screen.dart';
 import '../features/auth/presentation/register_screen.dart';
@@ -37,7 +39,9 @@ final routerProvider = Provider<GoRouter>((ref) {
   ref.listen(currentProfileProvider, (_, _) => refresh.value++);
   ref.onDispose(refresh.dispose);
 
-  const publicRoutes = {'/', '/ingresar', '/registro'};
+  const publicRoutes = {'/', '/elegir', '/ingresar', '/registro'};
+  bool isPublic(String loc) =>
+      publicRoutes.contains(loc) || loc.startsWith('/acceso/');
   const residentOnly = [
     '/inicio/registrar',
     '/inicio/historial',
@@ -53,7 +57,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       final profile = ref.read(currentProfileProvider);
       final loc = state.matchedLocation;
       if (auth.isLoading) return loc == '/cargando' ? null : '/cargando';
-      if (auth.value == null) return publicRoutes.contains(loc) ? null : '/';
+      if (auth.value == null) return isPublic(loc) ? null : '/';
       if (profile.isLoading && !profile.hasValue) {
         return loc == '/cargando' ? null : '/cargando';
       }
@@ -64,9 +68,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         UserRole.tourist => '/mapa',
         UserRole.resident => '/inicio',
       };
-      if (publicRoutes.contains(loc) ||
-          loc == '/perfil' ||
-          loc == '/cargando') {
+      if (isPublic(loc) || loc == '/perfil' || loc == '/cargando') {
         return home;
       }
       if (loc.startsWith('/admin') != (p.role == UserRole.municipal)) {
@@ -86,7 +88,28 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/cargando', builder: (_, _) => const _Splash()),
       GoRoute(path: '/', builder: (_, _) => const WelcomeScreen()),
       GoRoute(path: '/ingresar', builder: (_, _) => const LoginScreen()),
-      GoRoute(path: '/registro', builder: (_, _) => const RegisterScreen()),
+      GoRoute(path: '/elegir', builder: (_, _) => const ChooseRoleScreen()),
+      GoRoute(
+        path: '/acceso/:rol',
+        builder: (_, state) => AccessScreen(
+          role: UserRole.values.firstWhere(
+            (r) => r.name == state.pathParameters['rol'],
+            orElse: () => UserRole.resident,
+          ),
+        ),
+      ),
+      GoRoute(
+        path: '/registro',
+        builder: (_, state) => RegisterScreen(
+          initialRole: UserRole.values
+              .where(
+                (r) =>
+                    r != UserRole.municipal &&
+                    r.name == state.uri.queryParameters['rol'],
+              )
+              .firstOrNull,
+        ),
+      ),
       GoRoute(
         path: '/perfil',
         builder: (_, _) => const ProfileSelectionScreen(),

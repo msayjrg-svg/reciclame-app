@@ -64,6 +64,10 @@ class AuthRepository {
     );
   }
 
+  /// ¿El usuario ya tiene su perfil en Firestore?
+  Future<bool> hasProfile(String uid) async =>
+      (await _db.collection(Col.usuarios).doc(uid).get()).exists;
+
   /// Solo residente o turista: el rol municipal lo asigna la municipalidad
   /// desde la consola (las reglas de Firestore lo impiden desde la app).
   Future<void> createProfile({

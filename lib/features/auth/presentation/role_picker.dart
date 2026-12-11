@@ -9,7 +9,12 @@ class RolePicker extends StatelessWidget {
     super.key,
     required this.selected,
     required this.onChanged,
+    this.allowMunicipal = false,
   });
+
+  /// En la pantalla de ingreso el funcionario sí se puede elegir (para
+  /// iniciar sesión); al crear una cuenta, no.
+  final bool allowMunicipal;
 
   final UserRole? selected;
   final ValueChanged<UserRole> onChanged;
@@ -38,11 +43,11 @@ class RolePicker extends StatelessWidget {
               emoji: emojis[role]!,
               color: colors[role]!,
               title: role.label,
-              text: role == UserRole.municipal
+              text: role == UserRole.municipal && !allowMunicipal
                   ? 'Panel de administración, indicadores y reportes. La cuenta la habilita la Municipalidad de Isla de Pascua.'
                   : role.description,
               selected: selected == role,
-              enabled: role != UserRole.municipal,
+              enabled: allowMunicipal || role != UserRole.municipal,
               onTap: () => onChanged(role),
             ),
           ),

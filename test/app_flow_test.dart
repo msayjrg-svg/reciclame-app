@@ -14,8 +14,9 @@ import 'package:reciclame/features/profile/domain/user_profile.dart';
 
 Future<FakeFirebaseFirestore> _start(
   WidgetTester tester,
-  UserRole? role,
-) async {
+  UserRole? role, {
+  bool signedIn = true,
+}) async {
   // Pantalla de teléfono (390 x 844), como la del prototipo.
   tester.view.physicalSize = const Size(1170, 2532);
   tester.view.devicePixelRatio = 3;
@@ -42,7 +43,7 @@ Future<FakeFirebaseFirestore> _start(
       overrides: [
         firestoreProvider.overrideWithValue(db),
         firebaseAuthProvider.overrideWithValue(
-          MockFirebaseAuth(signedIn: true, mockUser: user),
+          MockFirebaseAuth(signedIn: signedIn, mockUser: user),
         ),
         isOnlineProvider.overrideWith((ref) => Stream.value(true)),
       ],
@@ -229,6 +230,47 @@ void main() {
     expect(find.text('Retiros pendientes'), findsOneWidget);
     expect(find.byType(NavigationBar), findsNothing);
     expect(find.byKey(const ValueKey('vananga-fab')), findsNothing);
+  });
+
+  testWidgets('ingreso: pantalla inicial, perfil y luego acceso', (
+    tester,
+  ) async {
+    await _start(tester, null, signedIn: false);
+    expect(find.text('RECÍCLAME'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('comenzar')));
+    await tester.pumpAndSettle();
+    expect(find.text('¿Cuál es tu perfil?'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('perfil-resident')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('ingresar')), findsOneWidget);
+    expect(find.byKey(const ValueKey('google')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('crear-cuenta')));
+    await tester.pumpAndSettle();
+    expect(find.text('Crear cuenta · Residente'), findsOneWidget);
+
+    // El funcionario solo inicia sesión (su cuenta la crea el municipio).
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const ValueKey('perfil-municipal')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('perfil-municipal')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('ingresar')), findsOneWidget);
+    expect(find.byKey(const ValueKey('crear-cuenta')), findsNothing);
+  });
+
+  testWidgets('funcionario envía una difusión', (tester) async {
+    final db = await _start(tester, UserRole.municipal);
+    await tester.tap(find.byKey(const ValueKey('enviar-difusion')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).first, 'Corte de luz');
+    await tester.enterText(find.byType(TextField).last, 'Hoy de 14 a 16 h.');
+    await tester.tap(find.text('Enviar'));
+    await tester.pumpAndSettle();
+    final avisos = (await db.collection('avisos').get()).docs;
+    expect(avisos.single.data()['titulo'], 'Corte de luz');
   });
 
   testWidgets('cuenta nueva de Google debe elegir perfil', (tester) async {

@@ -1,9 +1,9 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../app/theme.dart';
-import 'google_button.dart';
+import '../../../core/widgets/brand.dart';
 
+/// Pantalla inicial de Recíclame (paso 1 del ingreso).
 class WelcomeScreen extends StatelessWidget {
   const WelcomeScreen({super.key});
 
@@ -11,33 +11,54 @@ class WelcomeScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       body: Container(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [Color(0xFF1E1650), ReciclameColors.violet],
-          ),
-        ),
+        decoration: const BoxDecoration(gradient: brandGradient),
         child: SafeArea(
           child: Padding(
             padding: const EdgeInsets.all(28),
             child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 const Spacer(),
-                const Icon(Icons.recycling, size: 120, color: Colors.white),
-                const SizedBox(height: 24),
-                Text(
-                  'Bienvenidos a',
-                  style: Theme.of(context).textTheme.headlineSmall
-                      ?.copyWith(color: Colors.white70),
+                Center(
+                  child: Container(
+                    width: 150,
+                    height: 150,
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(36),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: Color(0x40000000),
+                          blurRadius: 20,
+                          offset: Offset(0, 8),
+                        ),
+                      ],
+                    ),
+                    child: Image.asset('assets/branding/logo.png'),
+                  ),
                 ),
-                Text(
+                const SizedBox(height: 28),
+                const Text(
+                  'Bienvenidos a',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: Colors.white70, fontSize: 20),
+                ),
+                const Text(
                   'RECÍCLAME',
-                  style: Theme.of(context).textTheme.displaySmall?.copyWith(
-                    color: Colors.tealAccent.shade100,
-                    fontWeight: FontWeight.bold,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: Color(0xFFA7F3D0),
+                    fontSize: 38,
+                    fontWeight: FontWeight.w900,
                     letterSpacing: 4,
                   ),
+                ),
+                const SizedBox(height: 8),
+                const Text(
+                  'Rapa Nui · Te Pito o te Henua',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: Colors.white70),
                 ),
                 const Spacer(),
                 const Text(
@@ -46,26 +67,23 @@ class WelcomeScreen extends StatelessWidget {
                   style: TextStyle(color: Colors.white, fontSize: 16),
                 ),
                 const SizedBox(height: 20),
-                FilledButton.icon(
+                FilledButton(
+                  key: const ValueKey('comenzar'),
                   style: FilledButton.styleFrom(
-                    backgroundColor: ReciclameColors.green,
+                    backgroundColor: const Color(0xFF10B981),
+                    textStyle: const TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
-                  onPressed: () => context.push('/ingresar'),
-                  icon: const Icon(Icons.check),
-                  label: const Text('Iniciar sesión'),
+                  onPressed: () => context.push('/elegir'),
+                  child: const Text('Comenzar'),
                 ),
-                const SizedBox(height: 12),
-                const GoogleButton(onDark: true),
-                const SizedBox(height: 12),
-                OutlinedButton.icon(
-                  style: OutlinedButton.styleFrom(
-                    minimumSize: const Size.fromHeight(52),
-                    foregroundColor: Colors.white,
-                    side: const BorderSide(color: Colors.white54),
-                  ),
-                  onPressed: () => context.push('/registro'),
-                  icon: const Icon(Icons.person_outline),
-                  label: const Text('Registrarse'),
+                const SizedBox(height: 8),
+                TextButton(
+                  style: TextButton.styleFrom(foregroundColor: Colors.white),
+                  onPressed: () => context.push('/ingresar'),
+                  child: const Text('Ya tengo cuenta · Iniciar sesión'),
                 ),
               ],
             ),

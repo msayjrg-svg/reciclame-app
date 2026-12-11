@@ -78,6 +78,7 @@ flutter:
   assets:
     - assets/branding/vananga_moai.png
     - assets/branding/vananga_fab.png
+    - assets/branding/logo.png
 
   # The following line ensures that the Material Icons font is
   # included with your application, so that you can use the icons in

@@ -3,14 +3,18 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/widgets/feedback.dart';
 import '../data/auth_repository.dart';
+import '../domain/user_role.dart';
 
-/// "Continuar con Google": inicia sesión y, si la cuenta es nueva, la app
-/// pide elegir el perfil. No hace falta crear una cuenta aparte.
+/// "Continuar con Google". Si la cuenta es nueva y ya se eligió el perfil
+/// (residente o turista), se crea con ese perfil; si no, la app lo pide.
 class GoogleButton extends ConsumerStatefulWidget {
-  const GoogleButton({super.key, this.onDark = false});
+  const GoogleButton({super.key, this.onDark = false, this.role});
 
-  /// Estilo claro sobre fondos oscuros (pantalla de bienvenida).
+  /// Estilo claro sobre fondos oscuros.
   final bool onDark;
+
+  /// Perfil elegido antes de entrar (puede ser null).
+  final UserRole? role;
 
   @override
   ConsumerState<GoogleButton> createState() => _GoogleButtonState();
@@ -21,8 +25,31 @@ class _GoogleButtonState extends ConsumerState<GoogleButton> {
 
   Future<void> _signIn() async {
     setState(() => _busy = true);
+    final repo = ref.read(authRepositoryProvider);
     try {
-      await ref.read(authRepositoryProvider).signInWithGoogle();
+      await repo.signInWithGoogle();
+      final user = repo.currentUser;
+      final role = widget.role;
+      if (user != null && role != null && !await repo.hasProfile(user.uid)) {
+        if (role == UserRole.municipal) {
+          // Las cuentas de funcionario las habilita la municipalidad.
+          await repo.signOut();
+          if (mounted) {
+            showSnack(
+              context,
+              'Esta cuenta de Google aún no está habilitada como funcionario. '
+              'Pídela a la Municipalidad.',
+            );
+          }
+        } else {
+          await repo.createProfile(
+            uid: user.uid,
+            name: user.displayName ?? '',
+            email: user.email ?? '',
+            role: role,
+          );
+        }
+      }
     } catch (e) {
       if (mounted) showSnack(context, authErrorMessage(e));
     } finally {
@@ -39,6 +66,7 @@ class _GoogleButtonState extends ConsumerState<GoogleButton> {
         backgroundColor: Colors.white,
         foregroundColor: Colors.black87,
         side: BorderSide(color: widget.onDark ? Colors.white : Colors.black26),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       ),
       onPressed: _busy ? null : _signIn,
       icon: _busy

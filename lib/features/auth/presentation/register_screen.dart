@@ -8,7 +8,10 @@ import 'google_button.dart';
 import 'role_picker.dart';
 
 class RegisterScreen extends ConsumerStatefulWidget {
-  const RegisterScreen({super.key});
+  const RegisterScreen({super.key, this.initialRole});
+
+  /// Perfil ya elegido en la pantalla anterior.
+  final UserRole? initialRole;
 
   @override
   ConsumerState<RegisterScreen> createState() => _RegisterScreenState();
@@ -19,7 +22,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   final _name = TextEditingController();
   final _email = TextEditingController();
   final _password = TextEditingController();
-  UserRole? _role;
+  late UserRole? _role = widget.initialRole;
   bool _busy = false;
 
   @override
@@ -56,7 +59,13 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Crear cuenta')),
+      appBar: AppBar(
+        title: Text(
+          widget.initialRole == null
+              ? 'Crear cuenta'
+              : 'Crear cuenta · ${widget.initialRole!.label}',
+        ),
+      ),
       body: Form(
         key: _form,
         child: ListView(
@@ -85,21 +94,23 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
               validator: (v) =>
                   (v ?? '').length < 6 ? 'Mínimo 6 caracteres' : null,
             ),
-            const SizedBox(height: 24),
-            Text(
-              '¿Cuál es tu perfil?',
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-            const SizedBox(height: 4),
-            const Text(
-              'La app adapta tu experiencia según la Ley N.º 21.070 de residencia en Rapa Nui.',
-            ),
-            const SizedBox(height: 12),
-            RolePicker(
-              selected: _role,
-              onChanged: (r) => setState(() => _role = r),
-            ),
-            const SizedBox(height: 12),
+            if (widget.initialRole == null) ...[
+              const SizedBox(height: 24),
+              Text(
+                '¿Cuál es tu perfil?',
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              const SizedBox(height: 4),
+              const Text(
+                'La app adapta tu experiencia según la Ley N.º 21.070 de residencia en Rapa Nui.',
+              ),
+              const SizedBox(height: 12),
+              RolePicker(
+                selected: _role,
+                onChanged: (r) => setState(() => _role = r),
+              ),
+            ],
+            const SizedBox(height: 20),
             FilledButton(
               onPressed: _busy ? null : _submit,
               child: const Text('Crear cuenta'),
@@ -109,15 +120,17 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
             const Row(
               children: [
                 Expanded(child: Divider()),
-                Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 8),
-                  child: Text('o, sin crear contraseña'),
+                Flexible(
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 8),
+                    child: Text('o, sin crear contraseña'),
+                  ),
                 ),
                 Expanded(child: Divider()),
               ],
             ),
             const SizedBox(height: 12),
-            const GoogleButton(),
+            GoogleButton(role: _role),
           ],
         ),
       ),

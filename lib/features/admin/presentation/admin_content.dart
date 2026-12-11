@@ -10,71 +10,71 @@ import '../../notices/data/notices_repository.dart';
 
 /// Pestañas del panel municipal para avisos, tips y comunidad.
 
-class AdminNotices extends ConsumerWidget {
-  const AdminNotices({super.key});
-
-  Future<void> _add(BuildContext context, WidgetRef ref) async {
-    final title = TextEditingController();
-    final text = TextEditingController();
-    var type = NoticeType.informacion;
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (c) => StatefulBuilder(
-        builder: (c, setState) => AlertDialog(
-          title: const Text('Nuevo aviso para todos'),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Wrap(
-                  spacing: 6,
-                  children: [
-                    for (final t in NoticeType.values)
-                      ChoiceChip(
-                        label: Text('${t.emoji} ${t.label}'),
-                        selected: type == t,
-                        onSelected: (_) => setState(() => type = t),
-                      ),
-                  ],
-                ),
-                TextField(
-                  controller: title,
-                  decoration: const InputDecoration(labelText: 'Título'),
-                ),
-                TextField(
-                  controller: text,
-                  minLines: 3,
-                  maxLines: 6,
-                  decoration: const InputDecoration(labelText: 'Mensaje'),
-                ),
-              ],
-            ),
+/// Mensaje de difusión: llega a la campanita de todos los usuarios.
+Future<void> showBroadcastDialog(BuildContext context, WidgetRef ref) async {
+  final title = TextEditingController();
+  final text = TextEditingController();
+  var type = NoticeType.informacion;
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (c) => StatefulBuilder(
+      builder: (c, setState) => AlertDialog(
+        title: const Text('📣 Enviar difusión a todos'),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Wrap(
+                spacing: 6,
+                children: [
+                  for (final t in NoticeType.values)
+                    ChoiceChip(
+                      label: Text('${t.emoji} ${t.label}'),
+                      selected: type == t,
+                      onSelected: (_) => setState(() => type = t),
+                    ),
+                ],
+              ),
+              TextField(
+                controller: title,
+                decoration: const InputDecoration(labelText: 'Título'),
+              ),
+              TextField(
+                controller: text,
+                minLines: 3,
+                maxLines: 6,
+                decoration: const InputDecoration(labelText: 'Mensaje'),
+              ),
+            ],
           ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(c, false),
-              child: const Text('Cancelar'),
-            ),
-            FilledButton(
-              style: FilledButton.styleFrom(minimumSize: const Size(100, 44)),
-              onPressed: () => Navigator.pop(c, true),
-              child: const Text('Publicar'),
-            ),
-          ],
         ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(c, false),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(minimumSize: const Size(100, 44)),
+            onPressed: () => Navigator.pop(c, true),
+            child: const Text('Enviar'),
+          ),
+        ],
       ),
-    );
-    if (ok == true && title.text.trim().isNotEmpty) {
-      await ref
-          .read(noticesRepositoryProvider)
-          .publish(
-            title: title.text.trim(),
-            text: text.text.trim(),
-            type: type,
-          );
-      if (context.mounted) showSnack(context, 'Aviso publicado.');
+    ),
+  );
+  if (ok == true && title.text.trim().isNotEmpty) {
+    await ref
+        .read(noticesRepositoryProvider)
+        .publish(title: title.text.trim(), text: text.text.trim(), type: type);
+    if (context.mounted) {
+      showSnack(context, 'Difusión enviada: todos la verán en la campanita.');
     }
   }
+}
+
+/// Pestaña Difusión: mensajes enviados y botón para enviar otro.
+class AdminNotices extends ConsumerWidget {
+  const AdminNotices({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -86,8 +86,9 @@ class AdminNotices extends ConsumerWidget {
               child: Padding(
                 padding: EdgeInsets.all(24),
                 child: Text(
-                  'Sin avisos. Con + publicas un aviso que verán todos los '
-                  'usuarios en la campanita (emergencias, información o noticias).',
+                  'Aún no hay mensajes. Con "Enviar difusión" mandas un aviso '
+                  'que todos los usuarios ven en la campanita (emergencias, '
+                  'información o noticias).',
                   textAlign: TextAlign.center,
                 ),
               ),
@@ -115,10 +116,11 @@ class AdminNotices extends ConsumerWidget {
                   ),
               ],
             ),
-      floatingActionButton: FloatingActionButton(
+      floatingActionButton: FloatingActionButton.extended(
         key: const ValueKey('nuevo-aviso'),
-        onPressed: () => _add(context, ref),
-        child: const Icon(Icons.campaign_outlined),
+        onPressed: () => showBroadcastDialog(context, ref),
+        icon: const Icon(Icons.campaign_outlined),
+        label: const Text('Enviar difusión'),
       ),
     );
   }
