@@ -51,7 +51,26 @@ class _GoogleButtonState extends ConsumerState<GoogleButton> {
         }
       }
     } catch (e) {
-      if (mounted) showSnack(context, authErrorMessage(e));
+      if (!mounted) return;
+      final msg = authErrorMessage(e);
+      if (msg == 'Inicio con Google cancelado.') {
+        showSnack(context, msg);
+      } else {
+        // Diálogo con el detalle: así se puede saber qué falla.
+        await showDialog<void>(
+          context: context,
+          builder: (c) => AlertDialog(
+            title: const Text('No se pudo entrar con Google'),
+            content: SelectableText(msg),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(c),
+                child: const Text('Entendido'),
+              ),
+            ],
+          ),
+        );
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }

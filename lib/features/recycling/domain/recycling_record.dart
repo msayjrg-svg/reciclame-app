@@ -12,7 +12,11 @@ class RecyclingRecord {
     required this.points,
     required this.createdAt,
     this.pendingSync = false,
+    this.sector,
   });
+
+  /// Sector del vecino al momento de reciclar (puede faltar).
+  final String? sector;
 
   final String id;
   final String uid;
@@ -39,6 +43,7 @@ class RecyclingRecord {
             (d['creadoLocal'] as num?)?.toInt() ?? 0,
           ),
       pendingSync: doc.metadata.hasPendingWrites,
+      sector: d['sector'] as String?,
     );
   }
 }

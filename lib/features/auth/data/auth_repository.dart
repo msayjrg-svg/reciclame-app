@@ -46,7 +46,53 @@ class AuthRepository {
       _auth.sendPasswordResetEmail(email: email.trim());
 
   /// Si es la primera vez, la cuenta queda sin perfil y la app pide elegirlo.
+  ///
+  /// Primero se usa el inicio de Google de Firebase, que abre una pestaña
+  /// de Chrome con las cuentas de Google del teléfono (no depende de la
+  /// configuración de Credential Manager). Si falla por otra razón que no
+  /// sea que la persona lo canceló, se intenta con el selector nativo.
   Future<void> signInWithGoogle() async {
+    final provider = GoogleAuthProvider()
+      ..addScope('email')
+      ..setCustomParameters({'prompt': 'select_account'});
+    try {
+      await _auth.signInWithProvider(provider);
+      return;
+    } on FirebaseAuthException catch (e) {
+      if (_isCancel(e.code)) {
+        throw GoogleLoginError('Inicio con Google cancelado.');
+      }
+      if (kIsWeb) rethrow;
+      debugPrint('Google (Firebase) falló: ${e.code} ${e.message}');
+      try {
+        await _signInWithNativeGoogle();
+      } catch (native) {
+        throw GoogleLoginError(
+          'No se pudo entrar con Google.\n'
+          'Firebase: ${e.code}${e.message == null ? '' : ' – ${e.message}'}\n'
+          'Selector nativo: ${_describe(native)}',
+        );
+      }
+    }
+  }
+
+  static bool _isCancel(String code) => const {
+    'web-context-canceled',
+    'canceled',
+    'cancelled',
+    'user-cancelled',
+    'popup-closed-by-user',
+  }.contains(code);
+
+  static String _describe(Object e) => switch (e) {
+    GoogleSignInException(:final code, :final description) =>
+      '${code.name}${description == null ? '' : ' – $description'}',
+    FirebaseAuthException(:final code, :final message) =>
+      '$code${message == null ? '' : ' – $message'}',
+    _ => '$e',
+  };
+
+  Future<void> _signInWithNativeGoogle() async {
     final google = GoogleSignIn.instance;
     if (!_googleReady) {
       await google.initialize(
@@ -115,7 +161,16 @@ final currentProfileProvider = StreamProvider<UserProfile?>((ref) {
 });
 
 /// Mensajes de error de Firebase Auth en español.
+/// Error de Google con el detalle técnico, para poder diagnosticarlo.
+class GoogleLoginError implements Exception {
+  GoogleLoginError(this.message);
+  final String message;
+  @override
+  String toString() => message;
+}
+
 String authErrorMessage(Object e) {
+  if (e is GoogleLoginError) return e.message;
   if (e is FirebaseAuthException) {
     return switch (e.code) {
       'invalid-email' => 'El correo no es válido.',
@@ -126,6 +181,12 @@ String authErrorMessage(Object e) {
       'weak-password' => 'La contraseña debe tener al menos 6 caracteres.',
       'network-request-failed' =>
         'Sin conexión. Para ingresar la primera vez necesitas internet.',
+      'operation-not-allowed' =>
+        'El ingreso con Google no está activado en Firebase '
+            '(Authentication › Método de acceso › Google).',
+      'account-exists-with-different-credential' =>
+        'Ese correo ya tiene cuenta con contraseña. Ingresa con tu correo '
+            'y contraseña.',
       _ => 'No se pudo completar: ${e.message ?? e.code}',
     };
   }
@@ -133,5 +194,5 @@ String authErrorMessage(Object e) {
       e.code == GoogleSignInExceptionCode.canceled) {
     return 'Inicio con Google cancelado.';
   }
-  return 'Ocurrió un error inesperado.';
+  return 'Ocurrió un error inesperado: $e';
 }

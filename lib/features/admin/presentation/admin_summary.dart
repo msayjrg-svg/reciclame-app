@@ -9,6 +9,7 @@ import 'package:share_plus/share_plus.dart';
 import '../../../app/theme.dart';
 import '../../../core/firebase/firebase_providers.dart';
 import '../../../core/widgets/brand.dart';
+import '../../community/data/community_repository.dart';
 import '../../community/domain/sector.dart';
 import '../../pickup/data/pickup_repository.dart';
 import '../../pickup/domain/pickup_request.dart';
@@ -246,17 +247,21 @@ class AdminSummary extends ConsumerWidget {
               borderRadius: BorderRadius.circular(16),
             ),
           ),
-          onPressed: () => _shareReport(records, kgBy, now),
+          onPressed: () => _shareReport(records, kgBy, now, {
+            for (final s in ref.read(sectorsProvider).value ?? const <Sector>[])
+              s.id: s.name,
+          }),
           icon: const Icon(Icons.description_outlined),
           label: const Text(
-            'Emitir reporte mensual (Ley 20.920)',
+            'Descargar reporte mensual de residuos',
             style: TextStyle(fontWeight: FontWeight.w700),
           ),
         ),
         const SizedBox(height: 6),
         const Text(
-          'Genera una planilla (CSV) con la trazabilidad de residuos del mes, '
-          'para enviarla o adjuntarla al reporte a la Superintendencia (SMA).',
+          'Planilla (CSV, se abre en Excel) con los kilos del mes por '
+          'material y por sector, y el detalle de cada registro. Sirve de '
+          'respaldo para declarar los residuos municipales (Ley 20.920).',
           textAlign: TextAlign.center,
           style: TextStyle(color: Colors.black45, fontSize: 12),
         ),
@@ -270,7 +275,15 @@ class AdminSummary extends ConsumerWidget {
     List<RecyclingRecord> records,
     Map<RecyclableMaterial, double> kgBy,
     DateTime now,
+    Map<String, String> sectorNames,
   ) async {
+    // Kg por sector y material.
+    final bySector = <String, Map<RecyclableMaterial, double>>{};
+    for (final r in records) {
+      final name = sectorNames[r.sector] ?? 'Sin sector';
+      final m = bySector.putIfAbsent(name, () => {});
+      m[r.material] = (m[r.material] ?? 0) + r.kg;
+    }
     final key = monthKey(now);
     final fmt = DateFormat('yyyy-MM-dd HH:mm');
     final b = StringBuffer()
@@ -283,12 +296,24 @@ class AdminSummary extends ConsumerWidget {
           '${e.key.label};${e.value.toStringAsFixed(2)}\n',
       ])
       ..writeln()
-      ..writeln('Fecha;Material;Kg;Puntos;Usuario');
+      ..writeln(
+        'Resumen por sector;${RecyclableMaterial.values.map((m) => m.label).join(';')};Total kg',
+      );
+    for (final e in bySector.entries) {
+      final total = e.value.values.fold<double>(0, (a, c) => a + c);
+      b.writeln(
+        '${e.key};${RecyclableMaterial.values.map((m) => (e.value[m] ?? 0).toStringAsFixed(2)).join(';')};${total.toStringAsFixed(2)}',
+      );
+    }
+    b
+      ..writeln()
+      ..writeln('Fecha;Material;Kg;Puntos;Sector;Usuario');
     for (final r
         in records..sort((a, c) => a.createdAt.compareTo(c.createdAt))) {
       b.writeln(
         '${fmt.format(r.createdAt)};${r.material.label};'
-        '${r.kg.toStringAsFixed(2)};${r.points};${r.uid}',
+        '${r.kg.toStringAsFixed(2)};${r.points};'
+        '${sectorNames[r.sector] ?? ''};${r.uid}',
       );
     }
     // BOM para que Excel lea bien los tildes.

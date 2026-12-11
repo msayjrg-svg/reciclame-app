@@ -59,6 +59,8 @@ class RecyclingRepository {
         'kg': kg,
         'puntos': points,
         'mes': mes,
+        // Sector del vecino, para el reporte mensual por sector.
+        if (sector != null && sector.isNotEmpty) 'sector': sector,
         'creadoEn': FieldValue.serverTimestamp(),
         'creadoLocal': DateTime.now().millisecondsSinceEpoch,
       })
