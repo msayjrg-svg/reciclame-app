@@ -238,3 +238,20 @@ describe('avisos', () => {
     await assertSucceeds(updateDoc(doc(db('ana'), 'usuarios/ana'), { avisosLeidosHasta: serverTimestamp() }));
   });
 });
+
+describe('cuenta de funcionario', () => {
+  test('sin código municipal configurado no se puede crear', async () => {
+    await assertFails(setDoc(doc(db('f1'), 'usuarios/f1'), newUser('municipal', { codigoMunicipal: 'x' })));
+  });
+  test('con el código correcto sí; con uno incorrecto no', async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'privado/municipal'), { codigo: 'RAPA-2026' });
+    });
+    await assertFails(setDoc(doc(db('f2'), 'usuarios/f2'), newUser('municipal', { codigoMunicipal: 'otro' })));
+    await assertSucceeds(setDoc(doc(db('f3'), 'usuarios/f3'), newUser('municipal', { codigoMunicipal: 'RAPA-2026' })));
+  });
+  test('nadie puede leer el código', async () => {
+    await assertFails(getDoc(doc(db('muni'), 'privado/municipal')));
+    await assertFails(getDoc(doc(db('ana'), 'privado/municipal')));
+  });
+});

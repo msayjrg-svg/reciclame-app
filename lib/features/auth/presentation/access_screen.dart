@@ -74,8 +74,9 @@ class _AccessScreenState extends ConsumerState<AccessScreen> {
                   Expanded(
                     child: Text(
                       municipal
-                          ? 'Ingresa con el correo institucional que te '
-                                'entregó la Municipalidad.'
+                          ? 'Ingresa con tu correo y contraseña. Para crear '
+                                'tu cuenta necesitas el código de funcionario '
+                                'que entrega la Municipalidad.'
                           : 'Ingresa con tu cuenta, continúa con Google o '
                                 'crea una cuenta nueva.',
                       style: const TextStyle(height: 1.35),
@@ -141,44 +142,38 @@ class _AccessScreenState extends ConsumerState<AccessScreen> {
               child: const Text('Iniciar sesión'),
             ),
             if (_busy) const LinearProgressIndicator(),
-            const SizedBox(height: 16),
-            const Row(
-              children: [
-                Expanded(child: Divider()),
-                Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 8),
-                  child: Text('o'),
-                ),
-                Expanded(child: Divider()),
-              ],
-            ),
-            const SizedBox(height: 16),
-            GoogleButton(role: role),
-            const SizedBox(height: 20),
-            if (municipal)
-              const Text(
-                'Las cuentas de funcionario municipal las crea la '
-                'Municipalidad de Isla de Pascua. Si aún no tienes una, '
-                'solicítala a tu jefatura.',
-                textAlign: TextAlign.center,
-                style: TextStyle(color: Colors.black54),
-              )
-            else
-              OutlinedButton(
-                key: const ValueKey('crear-cuenta'),
-                style: OutlinedButton.styleFrom(
-                  minimumSize: const Size.fromHeight(52),
-                  foregroundColor: color,
-                  side: BorderSide(color: color),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
+            if (!municipal) ...[
+              const SizedBox(height: 16),
+              const Row(
+                children: [
+                  Expanded(child: Divider()),
+                  Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 8),
+                    child: Text('o'),
                   ),
-                ),
-                onPressed: () => context.push('/registro?rol=${role.name}'),
-                child: Text(
-                  '¿Primera vez? Crear cuenta de ${role.label.toLowerCase()}',
+                  Expanded(child: Divider()),
+                ],
+              ),
+              const SizedBox(height: 16),
+              GoogleButton(role: role),
+              const SizedBox(height: 20),
+            ],
+            if (municipal) const SizedBox(height: 20),
+            OutlinedButton(
+              key: const ValueKey('crear-cuenta'),
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size.fromHeight(52),
+                foregroundColor: color,
+                side: BorderSide(color: color),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
                 ),
               ),
+              onPressed: () => context.push('/registro?rol=${role.name}'),
+              child: Text(
+                '¿Primera vez? Crear cuenta de ${role.label.toLowerCase()}',
+              ),
+            ),
             const SizedBox(height: 24),
             GlyphBand(color: color, opacity: 0.25, second: true),
           ],

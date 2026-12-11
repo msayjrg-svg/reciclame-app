@@ -102,11 +102,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/registro',
         builder: (_, state) => RegisterScreen(
           initialRole: UserRole.values
-              .where(
-                (r) =>
-                    r != UserRole.municipal &&
-                    r.name == state.uri.queryParameters['rol'],
-              )
+              .where((r) => r.name == state.uri.queryParameters['rol'])
               .firstOrNull,
         ),
       ),

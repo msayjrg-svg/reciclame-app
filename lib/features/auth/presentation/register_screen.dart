@@ -22,6 +22,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   final _name = TextEditingController();
   final _email = TextEditingController();
   final _password = TextEditingController();
+  final _code = TextEditingController();
   late UserRole? _role = widget.initialRole;
   bool _busy = false;
 
@@ -30,6 +31,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     _name.dispose();
     _email.dispose();
     _password.dispose();
+    _code.dispose();
     super.dispose();
   }
 
@@ -48,6 +50,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
             email: _email.text,
             password: _password.text,
             role: _role!,
+            municipalCode: _code.text,
           );
     } catch (e) {
       if (mounted) showSnack(context, authErrorMessage(e));
@@ -110,27 +113,44 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                 onChanged: (r) => setState(() => _role = r),
               ),
             ],
+            if (_role == UserRole.municipal) ...[
+              const SizedBox(height: 12),
+              TextFormField(
+                key: const ValueKey('codigo-municipal'),
+                controller: _code,
+                decoration: const InputDecoration(
+                  labelText: 'Código de funcionario',
+                  helperText: 'Lo entrega la Municipalidad de Isla de Pascua',
+                  prefixIcon: Icon(Icons.badge_outlined),
+                ),
+                validator: (v) => (v ?? '').trim().isEmpty
+                    ? 'Ingresa el código de funcionario'
+                    : null,
+              ),
+            ],
             const SizedBox(height: 20),
             FilledButton(
               onPressed: _busy ? null : _submit,
               child: const Text('Crear cuenta'),
             ),
             if (_busy) const LinearProgressIndicator(),
-            const SizedBox(height: 20),
-            const Row(
-              children: [
-                Expanded(child: Divider()),
-                Flexible(
-                  child: Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 8),
-                    child: Text('o, sin crear contraseña'),
+            if (_role != UserRole.municipal) ...[
+              const SizedBox(height: 20),
+              const Row(
+                children: [
+                  Expanded(child: Divider()),
+                  Flexible(
+                    child: Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 8),
+                      child: Text('o, sin crear contraseña'),
+                    ),
                   ),
-                ),
-                Expanded(child: Divider()),
-              ],
-            ),
-            const SizedBox(height: 12),
-            GoogleButton(role: _role),
+                  Expanded(child: Divider()),
+                ],
+              ),
+              const SizedBox(height: 12),
+              GoogleButton(role: _role),
+            ],
           ],
         ),
       ),

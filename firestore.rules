@@ -2,8 +2,8 @@ rules_version = '2';
 
 // Reglas de Recíclame para el plan gratuito Spark (sin Cloud Functions).
 //
-// El rol se guarda en usuarios/{uid}.rol. La app solo puede crear perfiles
-// "resident" o "tourist"; el rol "municipal" se asigna en la consola.
+// El rol se guarda en usuarios/{uid}.rol. Residente y turista se crean
+// libremente; el funcionario necesita el código de privado/municipal.
 // Los puntos nunca se escriben libremente: cada cambio de saldo debe ir
 // acompañado, en la misma escritura, del registro o canje que lo justifica.
 service cloud.firestore {
@@ -26,8 +26,13 @@ service cloud.firestore {
     match /usuarios/{uid} {
       allow read: if isOwner(uid) || isMunicipal();
 
+      // Funcionario: solo con el código guardado en privado/municipal.
       allow create: if isOwner(uid)
-        && request.resource.data.rol in ['resident', 'tourist']
+        && (request.resource.data.rol in ['resident', 'tourist']
+            || (request.resource.data.rol == 'municipal'
+                && exists(/databases/$(database)/documents/privado/municipal)
+                && request.resource.data.get('codigoMunicipal', '') ==
+                   get(/databases/$(database)/documents/privado/municipal).data.codigo))
         && request.resource.data.puntos == 0
         && request.resource.data.puntosHistoricos == 0
         && request.resource.data.kgTotal == 0
@@ -156,6 +161,12 @@ service cloud.firestore {
         && math.abs(after.kg - before.kg - rec.kg) < 0.001
         && after.kgMes.diff(before.kgMes).affectedKeys().hasOnly([mes])
         && math.abs(after.kgMes.get(mes, 0) - before.kgMes.get(mes, 0) - rec.kg) < 0.001;
+    }
+
+    // ---------- Datos privados (código de funcionario) ----------
+    // Nadie los lee ni escribe desde la app; se editan en la consola.
+    match /privado/{doc} {
+      allow read, write: if false;
     }
 
     // ---------- Avisos de la municipalidad (campanita) ----------

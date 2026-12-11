@@ -25,18 +25,29 @@ class AuthRepository {
     required String email,
     required String password,
     required UserRole role,
+    String? municipalCode,
   }) async {
     final cred = await _auth.createUserWithEmailAndPassword(
       email: email.trim(),
       password: password,
     );
     await cred.user!.updateDisplayName(name.trim());
-    await createProfile(
-      uid: cred.user!.uid,
-      name: name.trim(),
-      email: email.trim(),
-      role: role,
-    );
+    try {
+      await createProfile(
+        uid: cred.user!.uid,
+        name: name.trim(),
+        email: email.trim(),
+        role: role,
+        municipalCode: municipalCode,
+      );
+    } on FirebaseException catch (e) {
+      // Si el código municipal no es válido, no se deja una cuenta a medias.
+      await cred.user!.delete();
+      if (e.code == 'permission-denied' && role == UserRole.municipal) {
+        throw MunicipalCodeError();
+      }
+      rethrow;
+    }
   }
 
   Future<void> signInWithEmail(String email, String password) =>
@@ -114,21 +125,24 @@ class AuthRepository {
   Future<bool> hasProfile(String uid) async =>
       (await _db.collection(Col.usuarios).doc(uid).get()).exists;
 
-  /// Solo residente o turista: el rol municipal lo asigna la municipalidad
-  /// desde la consola (las reglas de Firestore lo impiden desde la app).
+  /// Residente y turista se crean libremente. El funcionario municipal
+  /// necesita el código que la municipalidad guarda en `privado/municipal`
+  /// (las reglas de Firestore lo comparan; nadie puede leerlo desde la app).
   Future<void> createProfile({
     required String uid,
     required String name,
     required String email,
     required UserRole role,
+    String? municipalCode,
   }) {
-    if (role == UserRole.municipal) {
-      throw ArgumentError('El perfil municipal lo asigna la municipalidad');
+    if (role == UserRole.municipal &&
+        (municipalCode == null || municipalCode.trim().isEmpty)) {
+      throw MunicipalCodeError();
     }
-    return _db
-        .collection(Col.usuarios)
-        .doc(uid)
-        .set(UserProfile.newUserData(name: name, email: email, role: role));
+    return _db.collection(Col.usuarios).doc(uid).set({
+      ...UserProfile.newUserData(name: name, email: email, role: role),
+      if (role == UserRole.municipal) 'codigoMunicipal': municipalCode!.trim(),
+    });
   }
 
   Future<void> signOut() async {
@@ -169,8 +183,14 @@ class GoogleLoginError implements Exception {
   String toString() => message;
 }
 
+/// El código de funcionario no coincide con el de la municipalidad.
+class MunicipalCodeError implements Exception {}
+
 String authErrorMessage(Object e) {
   if (e is GoogleLoginError) return e.message;
+  if (e is MunicipalCodeError) {
+    return 'El código de funcionario no es válido. Pídelo a la Municipalidad.';
+  }
   if (e is FirebaseAuthException) {
     return switch (e.code) {
       'invalid-email' => 'El correo no es válido.',

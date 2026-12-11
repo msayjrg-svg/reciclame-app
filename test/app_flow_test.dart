@@ -258,7 +258,13 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('perfil-municipal')));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('ingresar')), findsOneWidget);
-    expect(find.byKey(const ValueKey('crear-cuenta')), findsNothing);
+    expect(find.byKey(const ValueKey('google')), findsNothing);
+    await tester.ensureVisible(find.byKey(const ValueKey('crear-cuenta')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('crear-cuenta')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('codigo-municipal')), findsOneWidget);
+    expect(find.byKey(const ValueKey('google')), findsNothing);
   });
 
   testWidgets('funcionario envía una difusión', (tester) async {
