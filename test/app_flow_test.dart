@@ -96,10 +96,20 @@ void main() {
     expect(find.text('Recompensas'), findsNothing);
   });
 
+  testWidgets('Vanaŋa flotante aparece y abre el chat', (tester) async {
+    await _start(tester, UserRole.tourist);
+    expect(find.byKey(const ValueKey('vananga-fab')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('vananga-fab')));
+    await tester.pumpAndSettle();
+    expect(find.text('Traductor Rapa Nui'), findsOneWidget);
+    expect(find.byKey(const ValueKey('vananga-fab')), findsNothing);
+  });
+
   testWidgets('funcionario entra al panel municipal', (tester) async {
     await _start(tester, UserRole.municipal);
     expect(find.text('Panel Municipal'), findsOneWidget);
     expect(find.byType(NavigationBar), findsNothing);
+    expect(find.byKey(const ValueKey('vananga-fab')), findsNothing);
   });
 
   testWidgets('cuenta nueva de Google debe elegir perfil', (tester) async {

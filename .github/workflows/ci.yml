@@ -83,8 +83,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          # Se publica con dos nombres: uno fijo para el enlace de siempre y
+          # otro con la versión, para reconocer el archivo en Descargas.
+          V=${GITHUB_SHA::7}
           cp build/app/outputs/flutter-apk/app-release.apk reciclame.apk
+          cp reciclame.apk "reciclame-$V.apk"
           gh release delete prueba --yes --cleanup-tag || true
-          gh release create prueba reciclame.apk --prerelease \
-            --title "APK de prueba" \
-            --notes "Compilado automáticamente desde ${GITHUB_SHA::7}. Descarga reciclame.apk desde el teléfono Android."
+          gh release create prueba reciclame.apk "reciclame-$V.apk" --prerelease \
+            --title "APK de prueba ($V)" \
+            --notes "Versión $V. En la app, Perfil debe mostrar 'Versión $V'."

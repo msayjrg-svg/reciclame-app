@@ -137,6 +137,8 @@ class _MapScreenState extends ConsumerState<MapScreen> {
           ),
         ],
       ),
+      // A la izquierda: a la derecha está el botón de Vanaŋa.
+      floatingActionButtonLocation: FloatingActionButtonLocation.startFloat,
       floatingActionButton: me == null
           ? null
           : FloatingActionButton.small(
