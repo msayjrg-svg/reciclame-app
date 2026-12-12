@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:reciclame/app/app.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:reciclame/core/connectivity/connectivity_provider.dart';
 import 'package:reciclame/core/firebase/firebase_providers.dart';
 import 'package:reciclame/features/auth/domain/user_role.dart';
@@ -56,6 +57,7 @@ Future<FakeFirebaseFirestore> _start(
 
 void main() {
   setUpAll(() => initializeDateFormatting('es'));
+  setUp(() => SharedPreferences.setMockInitialValues({}));
 
   testWidgets('residente registra reciclaje y ve sus puntos', (tester) async {
     final db = await _start(tester, UserRole.resident);
@@ -191,7 +193,8 @@ void main() {
     expect(find.text('Mi visita'), findsOneWidget);
     expect(find.text('Comunidad'), findsNothing);
     expect(find.textContaining('pts'), findsNothing);
-    expect(find.byKey(const ValueKey('vananga-fab')), findsNothing);
+    // El turista también tiene a Vanaŋa flotante (ya no en la barra).
+    expect(find.byKey(const ValueKey('vananga-fab')), findsOneWidget);
 
     await tester.tap(find.text('Mi visita'));
     await tester.pumpAndSettle();
@@ -245,6 +248,21 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('ingresar')), findsOneWidget);
     expect(find.byKey(const ValueKey('google')), findsOneWidget);
+    expect(find.byKey(const ValueKey('recordarme')), findsOneWidget);
+    expect(find.text('¿Olvidaste tu contraseña?'), findsOneWidget);
+    // El ojo muestra y oculta la contraseña escrita.
+    EditableText pass() => tester.widget<EditableText>(
+      find.descendant(
+        of: find.byKey(const ValueKey('login-password')),
+        matching: find.byType(EditableText),
+      ),
+    );
+    expect(pass().obscureText, isTrue);
+    await tester.tap(find.byKey(const ValueKey('ver-contrasena')));
+    await tester.pump();
+    expect(pass().obscureText, isFalse);
+    await tester.ensureVisible(find.byKey(const ValueKey('crear-cuenta')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('crear-cuenta')));
     await tester.pumpAndSettle();
     expect(find.text('Crear cuenta · Residente'), findsOneWidget);
@@ -270,6 +288,23 @@ void main() {
 
   testWidgets('funcionario envía una difusión', (tester) async {
     final db = await _start(tester, UserRole.municipal);
+    // El botón flota en todas las pestañas y se puede mover.
+    await tester.tap(find.text('Comunidad'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('enviar-difusion')), findsOneWidget);
+    final before = tester.getTopLeft(
+      find.byKey(const ValueKey('enviar-difusion')),
+    );
+    await tester.drag(
+      find.byKey(const ValueKey('enviar-difusion')),
+      const Offset(300, -250),
+    );
+    await tester.pumpAndSettle();
+    final after = tester.getTopLeft(
+      find.byKey(const ValueKey('enviar-difusion')),
+    );
+    expect(after.dx, greaterThan(before.dx));
+    expect(after.dy, lessThan(before.dy));
     await tester.tap(find.byKey(const ValueKey('enviar-difusion')));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).first, 'Corte de luz');

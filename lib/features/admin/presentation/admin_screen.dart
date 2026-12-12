@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/firebase/firebase_providers.dart';
+import '../../../core/widgets/draggable_fab.dart';
 import '../../../core/widgets/feedback.dart';
 import '../../auth/data/auth_repository.dart';
 import '../../education/data/videos_repository.dart';
@@ -85,17 +86,77 @@ class AdminScreen extends ConsumerWidget {
             ],
           ),
         ),
-        body: const TabBarView(
+        // El botón "Enviar difusión" flota sobre todas las pestañas.
+        body: const Stack(
           children: [
-            AdminSummary(),
-            _Redemptions(),
-            _Pickups(),
-            _Rewards(),
-            AdminNotices(),
-            AdminCommunity(),
-            AdminTips(),
-            _Videos(),
+            TabBarView(
+              children: [
+                AdminSummary(),
+                _Redemptions(),
+                _Pickups(),
+                _Rewards(),
+                AdminNotices(),
+                AdminCommunity(),
+                AdminTips(),
+                _Videos(),
+              ],
+            ),
+            _BroadcastFab(),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Botón flotante y movible "📣 Enviar difusión", con el degradado
+/// naranjo-rojo. Empieza abajo a la izquierda para no tapar los botones
+/// "+" de cada pestaña.
+class _BroadcastFab extends ConsumerWidget {
+  const _BroadcastFab();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return DraggableFab(
+      fabKey: const ValueKey('enviar-difusion'),
+      semanticsLabel: 'Enviar difusión. Puedes arrastrarlo.',
+      size: const Size(196, 58),
+      startLeft: true,
+      startBottom: 14,
+      onTap: () => showBroadcastDialog(context, ref),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(29),
+          gradient: const LinearGradient(
+            colors: [Color(0xFFF97316), Color(0xFFEF4444)],
+          ),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x55EF4444),
+              blurRadius: 12,
+              offset: Offset(0, 4),
+            ),
+          ],
+        ),
+        child: const Padding(
+          padding: EdgeInsets.symmetric(horizontal: 14),
+          child: FittedBox(
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text('📣', style: TextStyle(fontSize: 26)),
+                SizedBox(width: 8),
+                Text(
+                  'Enviar difusión',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 16,
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     );

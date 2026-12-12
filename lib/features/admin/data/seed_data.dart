@@ -127,18 +127,28 @@ Future<void> loadSeedData(FirebaseFirestore db) async {
       'orden': order++,
     }),
   );
-  // Comunidad Umanga: sectores de ejemplo. Solo se crean los que faltan,
-  // para no borrar los puntos que ya sumaron.
+  // Comunidad Umanga: sectores reales de Rapa Nui. Solo se crean los que
+  // faltan, para no borrar los puntos que ya sumaron. Se pueden agregar
+  // más desde la pestaña Comunidad del panel.
   const sectors = {
     'tahai': 'Tahai',
     'moeroa': 'Moeroa',
-    'hanga-roa-centro': 'Hanga Roa Centro',
+    'hanga-roa': 'Hanga Roa',
     'mataveri': 'Mataveri',
     'vai-a-repa': 'Vai a Repa',
+    'vinapu': 'Vinapu',
+    'orito': 'Orito',
   };
-  final existing = (await db.collection(Col.sectores).get()).docs
-      .map((d) => d.id)
-      .toSet();
+  final sectorDocs = (await db.collection(Col.sectores).get()).docs;
+  final existing = sectorDocs.map((d) => d.id).toSet();
+  // El sector de ejemplo "Hanga Roa Centro" se reemplaza por "Hanga Roa"
+  // solo si todavía no tiene vecinos ni puntos.
+  for (final d in sectorDocs.where((d) => d.id == 'hanga-roa-centro')) {
+    final data = d.data();
+    if ((data['vecinos'] ?? 0) == 0 && (data['puntos'] ?? 0) == 0) {
+      batch.delete(d.reference);
+    }
+  }
   sectors.forEach((id, name) {
     if (!existing.contains(id)) {
       batch.set(db.collection(Col.sectores).doc(id), Sector.newData(name));

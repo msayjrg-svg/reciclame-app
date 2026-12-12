@@ -116,12 +116,6 @@ class AdminNotices extends ConsumerWidget {
                   ),
               ],
             ),
-      floatingActionButton: FloatingActionButton.extended(
-        key: const ValueKey('nuevo-aviso'),
-        onPressed: () => showBroadcastDialog(context, ref),
-        icon: const Icon(Icons.campaign_outlined),
-        label: const Text('Enviar difusión'),
-      ),
     );
   }
 }

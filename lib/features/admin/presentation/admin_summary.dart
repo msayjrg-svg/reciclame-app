@@ -13,7 +13,6 @@ import '../../recycling/domain/recyclable_material.dart';
 import '../../recycling/domain/recycling_record.dart';
 import '../../rewards/data/rewards_repository.dart';
 import '../../rewards/domain/reward.dart';
-import 'admin_content.dart';
 
 /// Registros del mes en curso (el municipio puede leerlos todos).
 final monthRecordsProvider = StreamProvider<List<RecyclingRecord>>((ref) {
@@ -87,41 +86,6 @@ class AdminSummary extends ConsumerWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
       children: [
-        // Difusión a todos los usuarios, siempre a mano.
-        Material(
-          borderRadius: BorderRadius.circular(18),
-          clipBehavior: Clip.antiAlias,
-          child: Ink(
-            decoration: const BoxDecoration(
-              gradient: LinearGradient(
-                colors: [Color(0xFFF97316), Color(0xFFEF4444)],
-              ),
-            ),
-            child: ListTile(
-              key: const ValueKey('enviar-difusion'),
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 16,
-                vertical: 6,
-              ),
-              leading: const Text('📣', style: TextStyle(fontSize: 30)),
-              title: const Text(
-                'Enviar difusión',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w800,
-                  fontSize: 17,
-                ),
-              ),
-              subtitle: const Text(
-                'Emergencias, información y noticias para todos los usuarios',
-                style: TextStyle(color: Colors.white),
-              ),
-              trailing: const Icon(Icons.send_rounded, color: Colors.white),
-              onTap: () => showBroadcastDialog(context, ref),
-            ),
-          ),
-        ),
-        const SizedBox(height: 14),
         _StatGrid(
           cards: [
             StatCard(

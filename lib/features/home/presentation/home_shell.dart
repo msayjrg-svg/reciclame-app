@@ -9,7 +9,7 @@ import '../../auth/domain/user_role.dart';
 
 /// Barra inferior.
 /// - Residente: Inicio, Mapa, Comunidad, Educación y Perfil.
-/// - Turista: Puntos limpios, Aprende, Vanaŋa y Mi visita.
+/// - Turista: Puntos limpios, Aprende y Mi visita (Vanaŋa es flotante).
 class HomeShell extends ConsumerWidget {
   const HomeShell({super.key, required this.shell});
 
@@ -30,8 +30,7 @@ class HomeShell extends ConsumerWidget {
         ref.watch(currentProfileProvider).value?.role == UserRole.tourist;
     final lang = ref.watch(langProvider);
 
-    // Cada pestaña apunta a una rama del router (índice) o, para Vanaŋa
-    // del turista, a una ruta aparte (-1).
+    // Cada pestaña apunta a una rama del router (índice).
     final tabs = tourist
         ? [
             (
@@ -40,7 +39,6 @@ class HomeShell extends ConsumerWidget {
               lang.t('Puntos limpios', 'Recycling points'),
             ),
             (3, Icons.school_outlined, lang.t('Aprende', 'Learn')),
-            (-1, Icons.translate, 'Vanaŋa'),
             (4, Icons.person_outline, lang.t('Mi visita', 'My visit')),
           ]
         : [
@@ -59,10 +57,6 @@ class HomeShell extends ConsumerWidget {
         labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
         onDestinationSelected: (i) {
           final branch = tabs[i].$1;
-          if (branch < 0) {
-            context.push('/vananga');
-            return;
-          }
           shell.goBranch(branch, initialLocation: branch == shell.currentIndex);
         },
         destinations: [

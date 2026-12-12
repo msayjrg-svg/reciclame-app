@@ -1,10 +1,12 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/widgets/feedback.dart';
 import '../data/auth_repository.dart';
 import '../domain/user_role.dart';
 import 'google_button.dart';
+import 'password_field.dart';
 import 'role_picker.dart';
 
 class RegisterScreen extends ConsumerStatefulWidget {
@@ -52,6 +54,8 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
             role: _role!,
             municipalCode: _code.text,
           );
+      // El gestor de contraseñas del teléfono ofrece guardarla.
+      TextInput.finishAutofillContext();
     } catch (e) {
       if (mounted) showSnack(context, authErrorMessage(e));
     } finally {
@@ -71,87 +75,89 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
       ),
       body: Form(
         key: _form,
-        child: ListView(
-          padding: const EdgeInsets.all(24),
-          children: [
-            TextFormField(
-              controller: _name,
-              textCapitalization: TextCapitalization.words,
-              decoration: const InputDecoration(labelText: 'Nombre'),
-              validator: (v) =>
-                  (v ?? '').trim().length < 2 ? 'Ingresa tu nombre' : null,
-            ),
-            const SizedBox(height: 12),
-            TextFormField(
-              controller: _email,
-              keyboardType: TextInputType.emailAddress,
-              decoration: const InputDecoration(labelText: 'Correo'),
-              validator: (v) =>
-                  (v ?? '').contains('@') ? null : 'Ingresa un correo válido',
-            ),
-            const SizedBox(height: 12),
-            TextFormField(
-              controller: _password,
-              obscureText: true,
-              decoration: const InputDecoration(labelText: 'Contraseña'),
-              validator: (v) =>
-                  (v ?? '').length < 6 ? 'Mínimo 6 caracteres' : null,
-            ),
-            if (widget.initialRole == null) ...[
-              const SizedBox(height: 24),
-              Text(
-                '¿Cuál es tu perfil?',
-                style: Theme.of(context).textTheme.titleMedium,
+        child: AutofillGroup(
+          child: ListView(
+            padding: const EdgeInsets.all(24),
+            children: [
+              TextFormField(
+                controller: _name,
+                textCapitalization: TextCapitalization.words,
+                decoration: const InputDecoration(labelText: 'Nombre'),
+                validator: (v) =>
+                    (v ?? '').trim().length < 2 ? 'Ingresa tu nombre' : null,
               ),
-              const SizedBox(height: 4),
-              const Text(
-                'La app adapta tu experiencia según la Ley N.º 21.070 de residencia en Rapa Nui.',
-              ),
-              const SizedBox(height: 12),
-              RolePicker(
-                selected: _role,
-                onChanged: (r) => setState(() => _role = r),
-              ),
-            ],
-            if (_role == UserRole.municipal) ...[
               const SizedBox(height: 12),
               TextFormField(
-                key: const ValueKey('codigo-municipal'),
-                controller: _code,
-                decoration: const InputDecoration(
-                  labelText: 'Código de funcionario',
-                  helperText: 'Lo entrega la Municipalidad de Isla de Pascua',
-                  prefixIcon: Icon(Icons.badge_outlined),
-                ),
-                validator: (v) => (v ?? '').trim().isEmpty
-                    ? 'Ingresa el código de funcionario'
-                    : null,
-              ),
-            ],
-            const SizedBox(height: 20),
-            FilledButton(
-              onPressed: _busy ? null : _submit,
-              child: const Text('Crear cuenta'),
-            ),
-            if (_busy) const LinearProgressIndicator(),
-            if (_role != UserRole.municipal) ...[
-              const SizedBox(height: 20),
-              const Row(
-                children: [
-                  Expanded(child: Divider()),
-                  Flexible(
-                    child: Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 8),
-                      child: Text('o, sin crear contraseña'),
-                    ),
-                  ),
-                  Expanded(child: Divider()),
-                ],
+                controller: _email,
+                keyboardType: TextInputType.emailAddress,
+                autofillHints: const [AutofillHints.email],
+                decoration: const InputDecoration(labelText: 'Correo'),
+                validator: (v) =>
+                    (v ?? '').contains('@') ? null : 'Ingresa un correo válido',
               ),
               const SizedBox(height: 12),
-              GoogleButton(role: _role),
+              PasswordField(
+                controller: _password,
+                newPassword: true,
+                validator: (v) =>
+                    (v ?? '').length < 6 ? 'Mínimo 6 caracteres' : null,
+              ),
+              if (widget.initialRole == null) ...[
+                const SizedBox(height: 24),
+                Text(
+                  '¿Cuál es tu perfil?',
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+                const SizedBox(height: 4),
+                const Text(
+                  'La app adapta tu experiencia según la Ley N.º 21.070 de residencia en Rapa Nui.',
+                ),
+                const SizedBox(height: 12),
+                RolePicker(
+                  selected: _role,
+                  onChanged: (r) => setState(() => _role = r),
+                ),
+              ],
+              if (_role == UserRole.municipal) ...[
+                const SizedBox(height: 12),
+                TextFormField(
+                  key: const ValueKey('codigo-municipal'),
+                  controller: _code,
+                  decoration: const InputDecoration(
+                    labelText: 'Código de funcionario',
+                    helperText: 'Lo entrega la Municipalidad de Isla de Pascua',
+                    prefixIcon: Icon(Icons.badge_outlined),
+                  ),
+                  validator: (v) => (v ?? '').trim().isEmpty
+                      ? 'Ingresa el código de funcionario'
+                      : null,
+                ),
+              ],
+              const SizedBox(height: 20),
+              FilledButton(
+                onPressed: _busy ? null : _submit,
+                child: const Text('Crear cuenta'),
+              ),
+              if (_busy) const LinearProgressIndicator(),
+              if (_role != UserRole.municipal) ...[
+                const SizedBox(height: 20),
+                const Row(
+                  children: [
+                    Expanded(child: Divider()),
+                    Flexible(
+                      child: Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 8),
+                        child: Text('o, sin crear contraseña'),
+                      ),
+                    ),
+                    Expanded(child: Divider()),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                GoogleButton(role: _role),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );
