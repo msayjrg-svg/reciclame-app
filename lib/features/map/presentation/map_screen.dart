@@ -13,6 +13,7 @@ import '../../../core/i18n/lang.dart';
 import '../../../core/widgets/brand.dart';
 import '../../../core/widgets/feedback.dart';
 import '../data/clean_points_repository.dart';
+import '../data/route_service.dart';
 import '../domain/clean_point.dart';
 
 /// Ubicación del usuario en tiempo real (null si no dio permiso).
@@ -51,6 +52,39 @@ class _MapScreenState extends ConsumerState<MapScreen> {
   /// Punto destacado por "Buscar el más cercano".
   String? _nearestId;
   bool _searching = false;
+
+  /// Ruta dibujada en el mapa con línea punteada (null = ninguna).
+  WalkingRoute? _route;
+  String? _routeTo;
+
+  /// Calcula la ruta más corta a pie hasta [p] y la dibuja punteada.
+  Future<void> _showRoute(CleanPoint p, LatLng me) async {
+    final lang = ref.read(langProvider);
+    setState(() => _searching = true);
+    final route = await RouteService.walking(me, p.position);
+    if (!mounted) return;
+    setState(() {
+      _searching = false;
+      _route = route;
+      _routeTo = p.name;
+      _nearestId = p.id;
+    });
+    _map.fitCamera(
+      CameraFit.coordinates(
+        coordinates: route.points,
+        padding: const EdgeInsets.all(60),
+        maxZoom: 17,
+      ),
+    );
+    if (!route.byStreets) {
+      _snack(
+        lang.t(
+          'Sin conexión: se muestra la dirección en línea recta.',
+          'Offline: showing a straight-line direction.',
+        ),
+      );
+    }
+  }
 
   /// Pide la ubicación actual del teléfono (con permiso), busca el punto
   /// limpio más cercano, lo destaca en el mapa y muestra la distancia.
@@ -191,6 +225,32 @@ class _MapScreenState extends ConsumerState<MapScreen> {
               ],
             ),
           ),
+          if (_route != null)
+            Material(
+              color: const Color(0xFFFFEDD5),
+              child: ListTile(
+                key: const ValueKey('ruta-info'),
+                dense: true,
+                leading: const Icon(
+                  Icons.directions_walk,
+                  color: Color(0xFF9A3412),
+                ),
+                title: Text(
+                  '${lang.t('Ruta a', 'Route to')} $_routeTo',
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
+                subtitle: Text(
+                  '${formatDistance(_route!.meters)} · ~${_route!.minutes} min '
+                  '${lang.t('a pie', 'walking')}'
+                  '${_route!.byStreets ? '' : lang.t(' (línea recta)', ' (straight line)')}',
+                ),
+                trailing: IconButton(
+                  tooltip: lang.t('Quitar ruta', 'Clear route'),
+                  icon: const Icon(Icons.close),
+                  onPressed: () => setState(() => _route = null),
+                ),
+              ),
+            ),
           Expanded(
             child: FlutterMap(
               mapController: _map,
@@ -205,6 +265,20 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                   urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
                   userAgentPackageName: 'cl.reciclame.app',
                 ),
+                if (_route != null)
+                  PolylineLayer(
+                    polylines: [
+                      Polyline(
+                        points: _route!.points,
+                        strokeWidth: 6,
+                        color: const Color(0xFFF97316),
+                        borderStrokeWidth: 2,
+                        borderColor: Colors.white,
+                        // Línea punteada.
+                        pattern: const StrokePattern.dotted(spacingFactor: 1.6),
+                      ),
+                    ],
+                  ),
                 MarkerLayer(
                   markers: [
                     for (final p in points)
@@ -335,10 +409,32 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                 ],
               ),
             const SizedBox(height: 16),
-            FilledButton.icon(
+            if (me != null) ...[
+              FilledButton.icon(
+                key: const ValueKey('ver-ruta'),
+                style: FilledButton.styleFrom(
+                  backgroundColor: const Color(0xFFF97316),
+                ),
+                onPressed: () {
+                  Navigator.pop(c);
+                  _showRoute(p, me);
+                },
+                icon: const Icon(Icons.route),
+                label: Text(
+                  lang.t(
+                    'Ver ruta más corta en el mapa',
+                    'Show shortest route',
+                  ),
+                ),
+              ),
+              const SizedBox(height: 8),
+            ],
+            OutlinedButton.icon(
               onPressed: () => _navigate(p),
               icon: const Icon(Icons.directions),
-              label: Text(lang.t('Cómo llegar', 'Get directions')),
+              label: Text(
+                lang.t('Abrir en Google Maps', 'Open in Google Maps'),
+              ),
             ),
           ],
         ),
