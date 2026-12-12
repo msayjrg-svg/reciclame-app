@@ -228,6 +228,7 @@ void main() {
     await _start(tester, UserRole.municipal);
     expect(find.textContaining('Panel Municipal'), findsOneWidget);
     expect(find.text('Retiros pendientes'), findsOneWidget);
+    expect(find.text('Turistas registrados'), findsOneWidget);
     expect(find.byType(NavigationBar), findsNothing);
     expect(find.byKey(const ValueKey('vananga-fab')), findsNothing);
   });

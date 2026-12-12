@@ -27,16 +27,26 @@ final monthRecordsProvider = StreamProvider<List<RecyclingRecord>>((ref) {
       .map((s) => s.docs.map(RecyclingRecord.fromDoc).toList());
 });
 
-/// Vecinos residentes registrados.
-final residentsCountProvider = FutureProvider<int>((ref) async {
+/// Cuenta los usuarios registrados con un rol ('resident' o 'tourist').
+/// Usa count() (no descarga documentos) y, si falla, una consulta normal.
+final usersByRoleCountProvider = FutureProvider.family<int, String>((
+  ref,
+  rol,
+) async {
   final FirebaseFirestore db = ref.watch(firestoreProvider);
-  final q = db.collection(Col.usuarios).where('rol', isEqualTo: 'resident');
+  final q = db.collection(Col.usuarios).where('rol', isEqualTo: rol);
   try {
     return (await q.count().get()).count ?? 0;
   } catch (_) {
     return (await q.get()).size;
   }
 });
+
+/// Vecinos residentes registrados.
+final residentsCountProvider = usersByRoleCountProvider('resident');
+
+/// Turistas / visitantes registrados.
+final touristsCountProvider = usersByRoleCountProvider('tourist');
 
 final adminPickupsProvider = StreamProvider<List<PickupRequest>>(
   (ref) => ref.watch(pickupRepositoryProvider).watchAll(),
@@ -58,6 +68,7 @@ class AdminSummary extends ConsumerWidget {
     final pickups = ref.watch(adminPickupsProvider).value ?? const [];
     final redemptions = ref.watch(adminRedemptionsProvider).value ?? const [];
     final residents = ref.watch(residentsCountProvider).value;
+    final tourists = ref.watch(touristsCountProvider).value;
 
     final kgBy = {for (final m in RecyclableMaterial.values) m: 0.0};
     for (final r in records) {
@@ -124,6 +135,12 @@ class AdminSummary extends ConsumerWidget {
               color: ReciclameColors.indigo,
               value: residents == null ? '…' : nf.format(residents),
               label: 'Vecinos registrados',
+            ),
+            StatCard(
+              icon: Icons.luggage_outlined,
+              color: const Color(0xFF0EA5E9),
+              value: tourists == null ? '…' : nf.format(tourists),
+              label: 'Turistas registrados',
             ),
             StatCard(
               icon: Icons.local_shipping_outlined,
