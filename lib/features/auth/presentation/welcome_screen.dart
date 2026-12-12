@@ -79,9 +79,8 @@ class WelcomeScreen extends StatelessWidget {
                       letterSpacing: 6,
                     ),
                   ),
-                  const SizedBox(height: 14),
-                  const GlyphBand(opacity: 0.55, height: 20),
-                  const Spacer(flex: 2),
+                  // El mensaje y los botones van justo bajo el título.
+                  const SizedBox(height: 30),
                   const Text(
                     'Recicla hoy, construimos un mejor mañana',
                     textAlign: TextAlign.center,
@@ -116,6 +115,9 @@ class WelcomeScreen extends StatelessWidget {
                     onPressed: () => context.push('/ingresar'),
                     child: const Text('Ya tengo cuenta · Iniciar sesión'),
                   ),
+                  const Spacer(flex: 4),
+                  // Adorno rongorongo al pie de la bienvenida.
+                  const GlyphBand(opacity: 0.55, height: 20),
                 ],
               ),
             ),

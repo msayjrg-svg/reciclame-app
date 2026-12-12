@@ -58,34 +58,46 @@ class AuthRepository {
 
   /// Si es la primera vez, la cuenta queda sin perfil y la app pide elegirlo.
   ///
-  /// Primero se usa el inicio de Google de Firebase, que abre una pestaña
-  /// de Chrome con las cuentas de Google del teléfono (no depende de la
-  /// configuración de Credential Manager). Si falla por otra razón que no
-  /// sea que la persona lo canceló, se intenta con el selector nativo.
+  /// 1) Selector nativo de cuentas de Google del teléfono (Credential
+  ///    Manager). Es el camino estándar en Android y usa la huella SHA-1
+  ///    registrada en Firebase.
+  /// 2) Si falla (no cancelado), se intenta con la pestaña de Chrome de
+  ///    Firebase. Si ambos fallan se muestra el detalle técnico de los dos.
   Future<void> signInWithGoogle() async {
-    final provider = GoogleAuthProvider()
-      ..addScope('email')
-      ..setCustomParameters({'prompt': 'select_account'});
-    try {
-      await _auth.signInWithProvider(provider);
+    if (kIsWeb) {
+      await _auth.signInWithProvider(_googleProvider());
       return;
+    }
+    Object nativeError;
+    try {
+      await _signInWithNativeGoogle();
+      return;
+    } on GoogleSignInException catch (e) {
+      if (e.code == GoogleSignInExceptionCode.canceled) {
+        throw GoogleLoginError('Inicio con Google cancelado.');
+      }
+      nativeError = e;
+    } catch (e) {
+      nativeError = e;
+    }
+    debugPrint('Google (nativo) falló: ${_describe(nativeError)}');
+    try {
+      await _auth.signInWithProvider(_googleProvider());
     } on FirebaseAuthException catch (e) {
       if (_isCancel(e.code)) {
         throw GoogleLoginError('Inicio con Google cancelado.');
       }
-      if (kIsWeb) rethrow;
-      debugPrint('Google (Firebase) falló: ${e.code} ${e.message}');
-      try {
-        await _signInWithNativeGoogle();
-      } catch (native) {
-        throw GoogleLoginError(
-          'No se pudo entrar con Google.\n'
-          'Firebase: ${e.code}${e.message == null ? '' : ' – ${e.message}'}\n'
-          'Selector nativo: ${_describe(native)}',
-        );
-      }
+      throw GoogleLoginError(
+        'No se pudo entrar con Google.\n'
+        'Selector nativo: ${_describe(nativeError)}\n'
+        'Firebase: ${e.code}${e.message == null ? '' : ' – ${e.message}'}',
+      );
     }
   }
+
+  static GoogleAuthProvider _googleProvider() => GoogleAuthProvider()
+    ..addScope('email')
+    ..setCustomParameters({'prompt': 'select_account'});
 
   static bool _isCancel(String code) => const {
     'web-context-canceled',
@@ -116,6 +128,11 @@ class AuthRepository {
     }
     final account = await google.authenticate();
     final idToken = account.authentication.idToken;
+    if (idToken == null) {
+      throw StateError(
+        'Google no entregó idToken (revisar el cliente web en Firebase).',
+      );
+    }
     await _auth.signInWithCredential(
       GoogleAuthProvider.credential(idToken: idToken),
     );
