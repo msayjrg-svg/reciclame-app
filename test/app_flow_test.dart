@@ -109,7 +109,7 @@ void main() {
       reason: 'bolsas',
     );
     expect(
-      find.text('Te faltan\n4800 pts', skipOffstage: false),
+      find.text('Te faltan\n4.800 pts', skipOffstage: false),
       findsOneWidget,
     );
     await db.doc('usuarios/u1').update({'puntos': 900});

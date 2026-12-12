@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme.dart';
@@ -6,6 +7,9 @@ import '../../../core/widgets/feedback.dart';
 import '../../auth/data/auth_repository.dart';
 import '../data/rewards_repository.dart';
 import '../domain/reward.dart';
+
+/// Miles con punto, como en Chile: 5.000 pts.
+final _nf = NumberFormat.decimalPattern('es');
 
 final myRedemptionsProvider = StreamProvider<List<Redemption>>((ref) {
   final uid = ref.watch(authStateProvider).value?.uid;
@@ -74,7 +78,10 @@ class RewardsScreen extends ConsumerWidget {
       ..sort((a, b) => b.cost.compareTo(a.cost));
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Catálogo de recompensas'),
+        title: const Text(
+          'Catálogo de recompensas',
+          style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+        ),
         actions: [
           Padding(
             padding: const EdgeInsets.only(right: 12),
@@ -89,7 +96,7 @@ class RewardsScreen extends ConsumerWidget {
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: Text(
-                  '⭐ $balance pts',
+                  '⭐ ${_nf.format(balance)} pts',
                   style: const TextStyle(fontWeight: FontWeight.bold),
                 ),
               ),
@@ -203,7 +210,7 @@ class _RewardCard extends StatelessWidget {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        '${r.cost} pts',
+                        '${_nf.format(r.cost)} pts',
                         style: TextStyle(
                           fontWeight: FontWeight.w700,
                           color: enough ? ReciclameColors.indigo : Colors.grey,
@@ -233,7 +240,9 @@ class _RewardCard extends StatelessWidget {
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Text(
-                      enough ? '¡Alcanza!' : 'Te faltan\n$missing pts',
+                      enough
+                          ? '¡Alcanza!'
+                          : 'Te faltan\n${_nf.format(missing)} pts',
                       textAlign: TextAlign.center,
                       style: const TextStyle(
                         fontSize: 12,
