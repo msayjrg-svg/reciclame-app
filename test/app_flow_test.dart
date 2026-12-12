@@ -323,4 +323,15 @@ void main() {
     expect((await db.doc('usuarios/u1').get()).data()!['rol'], 'tourist');
     expect(find.text('Mi visita'), findsOneWidget);
   });
+
+  testWidgets('Educación muestra videos sugeridos sin cargar datos', (
+    tester,
+  ) async {
+    await _start(tester, UserRole.resident);
+    await tester.tap(find.text('Educación'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Videos'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('La Ruta del Plástico'), findsOneWidget);
+  });
 }

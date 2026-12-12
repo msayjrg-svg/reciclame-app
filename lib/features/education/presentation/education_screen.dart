@@ -280,34 +280,27 @@ class _Videos extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final videos = ref.watch(videosProvider);
-    return videos.when(
-      loading: () => const Center(child: CircularProgressIndicator()),
-      error: (_, _) =>
-          const Center(child: Text('Los videos necesitan conexión.')),
-      data: (items) => items.isEmpty
-          ? const Center(child: Text('Pronto habrá videos aquí.'))
-          : ListView(
-              padding: const EdgeInsets.all(12),
-              children: [
-                for (final v in items)
-                  Card(
-                    child: ListTile(
-                      leading: const Icon(
-                        Icons.play_circle_fill,
-                        size: 44,
-                        color: Color(0xFFEF4444),
-                      ),
-                      title: Text(v.title),
-                      subtitle: v.tag.isEmpty ? null : Text(v.tag),
-                      onTap: () => launchUrl(
-                        Uri.parse(v.url),
-                        mode: LaunchMode.externalApplication,
-                      ),
-                    ),
-                  ),
-              ],
+    final items = ref.watch(educationVideosProvider);
+    return ListView(
+      padding: const EdgeInsets.all(12),
+      children: [
+        for (final v in items)
+          Card(
+            child: ListTile(
+              leading: const Icon(
+                Icons.play_circle_fill,
+                size: 44,
+                color: Color(0xFFEF4444),
+              ),
+              title: Text(v.title),
+              subtitle: v.tag.isEmpty ? null : Text(v.tag),
+              onTap: () => launchUrl(
+                Uri.parse(v.url),
+                mode: LaunchMode.externalApplication,
+              ),
             ),
+          ),
+      ],
     );
   }
 }

@@ -18,6 +18,55 @@ class EduVideo {
   final int order;
 }
 
+/// Videos sugeridos de enseñanza de reciclaje. La app los muestra
+/// mientras la municipalidad no haya agregado videos propios (o sin
+/// conexión), así la sección nunca queda vacía.
+const defaultVideos = <EduVideo>[
+  EduVideo(
+    'Plástico: de fantástico a trágico',
+    'https://www.unep.org/es/noticias-y-reportajes/video/plastico-de-fantastico-tragico',
+    'Contaminación mundial · ONU Medio Ambiente',
+    id: 'video-plastico',
+    order: 0,
+  ),
+  EduVideo(
+    'La Ruta del Plástico: Rapa Nui, la isla de plástico',
+    'https://www.nationalgeographicla.com/video/tv/explorer-investigation-la-ruta-del-plastico-rapa-nui-la-isla-de-plastico',
+    'Rapa Nui · National Geographic',
+    id: 'video-ruta-plastico',
+    order: 1,
+  ),
+  EduVideo(
+    'Rapa Nui contra toneladas de plástico (en inglés)',
+    'https://www.pbs.org/newshour/extra/daily-videos/pristine-rapa-nui-easter-island-battles-tons-of-plastic-pollution',
+    'Rapa Nui · PBS NewsHour',
+    id: 'video-pbs-rapanui',
+    order: 2,
+  ),
+  EduVideo(
+    'Mil kilos de basura recolectados en Rapa Nui',
+    'https://www.chilevision.cl/noticias/reportajes/cronicas/mil-kilos-de-basura-fueron-recolectados-en-rapa-nui/',
+    'Rapa Nui · Chilevisión',
+    id: 'video-mil-kilos',
+    order: 3,
+  ),
+  EduVideo(
+    'Reciclar es la cumbia (campaña del Gobierno de Chile)',
+    'https://www.eldinamo.cl/pais/2023/09/14/video-reciclar-es-la-cumbia-grupo-red-reversiona-un-clasico-para-campana-del-gobierno/',
+    'Cómo reciclar · Campaña nacional',
+    id: 'video-reciclar-cumbia',
+    order: 4,
+  ),
+];
+
+/// Videos que ve el usuario: los de la municipalidad o, si no hay
+/// ninguno (o falla la conexión), los sugeridos.
+final educationVideosProvider = Provider<List<EduVideo>>((ref) {
+  final videos = ref.watch(videosProvider);
+  final list = videos.value ?? const <EduVideo>[];
+  return list.isEmpty ? defaultVideos : list;
+});
+
 CollectionReference<Map<String, dynamic>> _col(FirebaseFirestore db) =>
     db.collection('contenido_educativo');
 

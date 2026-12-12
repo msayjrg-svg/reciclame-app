@@ -398,7 +398,16 @@ class _Videos extends ConsumerWidget {
     final items = ref.watch(videosProvider).value ?? const [];
     return Scaffold(
       body: items.isEmpty
-          ? const Center(child: Text('Sin videos. Agrega uno con +.'))
+          ? const Center(
+              child: Padding(
+                padding: EdgeInsets.all(24),
+                child: Text(
+                  'Aún no hay videos propios: la app muestra los 5 videos '
+                  'sugeridos. Agrega uno con + para reemplazarlos.',
+                  textAlign: TextAlign.center,
+                ),
+              ),
+            )
           : ListView(
               children: [
                 for (final v in items)
