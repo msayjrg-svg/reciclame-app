@@ -4,6 +4,7 @@ import '../../../core/firebase/firebase_providers.dart';
 import '../../community/domain/sector.dart';
 import '../../education/data/videos_repository.dart';
 import '../../recycling/domain/recyclable_material.dart';
+import '../../rewards/domain/reward.dart';
 
 /// Datos iniciales que el funcionario municipal carga con un botón.
 /// Las coordenadas de los puntos limpios son APROXIMADAS: deben confirmarse
@@ -15,32 +16,14 @@ Future<void> loadSeedData(FirebaseFirestore db) async {
     PointsTable.defaults.toMap(),
   );
 
-  const rewards = {
-    'kit-bolsas': (
-      'Kit de bolsas reutilizables',
-      'Set de 5 bolsas de tela',
-      400,
-    ),
-    'compost': ('Saco de compost (20 kg)', 'Compost del centro Orito', 800),
-    'plantas': (
-      'Plantas para tu jardín',
-      '3 plantas nativas del vivero municipal',
-      1000,
-    ),
-    'escombros': (
-      'Retiro de escombros',
-      'Retiro municipal en tu domicilio',
-      5000,
-    ),
-  };
-  rewards.forEach(
-    (id, r) => batch.set(db.collection(Col.recompensas).doc(id), {
-      'nombre': r.$1,
-      'descripcion': r.$2,
-      'costo': r.$3,
+  for (final r in defaultRewards) {
+    batch.set(db.collection(Col.recompensas).doc(r.id), {
+      'nombre': r.name,
+      'descripcion': r.description,
+      'costo': r.cost,
       'activa': true,
-    }),
-  );
+    });
+  }
 
   const points = {
     'acopio-hanga-roa': (

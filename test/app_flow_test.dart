@@ -102,6 +102,23 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('ir-recompensas')));
     await tester.pumpAndSettle();
     expect(find.text('⭐ 200 pts'), findsOneWidget);
+    // Calcula cuánto falta para cada canje con el saldo actual.
+    expect(
+      find.text('Te faltan\n200 pts', skipOffstage: false),
+      findsOneWidget,
+      reason: 'bolsas',
+    );
+    expect(
+      find.text('Te faltan\n4800 pts', skipOffstage: false),
+      findsOneWidget,
+    );
+    await db.doc('usuarios/u1').update({'puntos': 900});
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Te faltan\n100 pts', skipOffstage: false),
+      findsOneWidget,
+      reason: 'plantas',
+    );
   });
 
   testWidgets('perfil muestra insignia y CO₂ evitado', (tester) async {
