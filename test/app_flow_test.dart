@@ -207,6 +207,7 @@ void main() {
   ) async {
     final db = await _start(tester, UserRole.tourist);
     expect(find.text('Puntos limpios'), findsWidgets);
+    expect(find.byKey(const ValueKey('punto-cercano')), findsOneWidget);
     expect(find.text('Mi visita'), findsOneWidget);
     expect(find.text('Comunidad'), findsNothing);
     expect(find.textContaining('pts'), findsNothing);

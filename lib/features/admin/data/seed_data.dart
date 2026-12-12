@@ -3,6 +3,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import '../../../core/firebase/firebase_providers.dart';
 import '../../community/domain/sector.dart';
 import '../../education/data/videos_repository.dart';
+import '../../map/domain/clean_point.dart';
 import '../../recycling/domain/recyclable_material.dart';
 import '../../rewards/domain/reward.dart';
 
@@ -25,52 +26,15 @@ Future<void> loadSeedData(FirebaseFirestore db) async {
     });
   }
 
-  const points = {
-    'acopio-hanga-roa': (
-      'Centro de Acopio Hanga Roa',
-      -27.1494,
-      -109.4268,
-      ['Plásticos', 'Vidrio', 'Papel', 'Latas'],
-      'Lun a Vie 08:00 - 17:00',
-    ),
-    'tahai': (
-      'Punto limpio Tahai',
-      -27.1398,
-      -109.4270,
-      ['Plásticos', 'Latas'],
-      'Todos los días',
-    ),
-    'mataveri': (
-      'Punto limpio Mataveri',
-      -27.1600,
-      -109.4250,
-      ['Plásticos', 'Vidrio', 'Latas'],
-      'Todos los días',
-    ),
-    'caleta': (
-      'Punto limpio Caleta Hanga Roa',
-      -27.1460,
-      -109.4300,
-      ['Plásticos', 'Latas'],
-      'Todos los días',
-    ),
-    'orito': (
-      'Centro de compostaje Orito',
-      -27.1650,
-      -109.4130,
-      ['Orgánicos', 'Poda'],
-      'Lun a Vie 08:00 - 16:00',
-    ),
-  };
-  points.forEach(
-    (id, p) => batch.set(db.collection(Col.puntosLimpios).doc(id), {
-      'nombre': p.$1,
-      'ubicacion': GeoPoint(p.$2, p.$3),
-      'materiales': p.$4,
-      'horario': p.$5,
+  for (final p in defaultCleanPoints) {
+    batch.set(db.collection(Col.puntosLimpios).doc(p.id), {
+      'nombre': p.name,
+      'ubicacion': GeoPoint(p.position.latitude, p.position.longitude),
+      'materiales': p.materials,
+      'horario': p.schedule,
       'activo': true,
-    }),
-  );
+    });
+  }
 
   // Videos sugeridos (los mismos que la app muestra si no hay videos).
   for (final v in defaultVideos) {

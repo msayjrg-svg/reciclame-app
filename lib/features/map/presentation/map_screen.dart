@@ -48,10 +48,80 @@ class MapScreen extends ConsumerStatefulWidget {
 class _MapScreenState extends ConsumerState<MapScreen> {
   final _map = MapController();
 
+  /// Punto destacado por "Buscar el más cercano".
+  String? _nearestId;
+  bool _searching = false;
+
+  /// Pide la ubicación actual del teléfono (con permiso), busca el punto
+  /// limpio más cercano, lo destaca en el mapa y muestra la distancia.
+  Future<void> _findNearest(List<CleanPoint> points) async {
+    final lang = ref.read(langProvider);
+    setState(() => _searching = true);
+    try {
+      if (!await Geolocator.isLocationServiceEnabled()) {
+        _snack(
+          lang.t(
+            'Activa la ubicación (GPS) del teléfono.',
+            'Turn on your phone location (GPS).',
+          ),
+        );
+        return;
+      }
+      var perm = await Geolocator.checkPermission();
+      if (perm == LocationPermission.denied) {
+        perm = await Geolocator.requestPermission();
+      }
+      if (perm == LocationPermission.denied ||
+          perm == LocationPermission.deniedForever) {
+        _snack(
+          lang.t(
+            'Sin permiso de ubicación. Actívalo en Ajustes › Apps › Recíclame.',
+            'Location permission denied. Enable it in Settings › Apps.',
+          ),
+        );
+        return;
+      }
+      final pos = await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.high,
+          timeLimit: Duration(seconds: 20),
+        ),
+      );
+      final me = LatLng(pos.latitude, pos.longitude);
+      final found = nearestCleanPoint(me, points);
+      if (found == null || !mounted) return;
+      setState(() => _nearestId = found.point.id);
+      // Encuadra tu posición y el punto en la misma vista.
+      _map.fitCamera(
+        CameraFit.coordinates(
+          coordinates: [me, found.point.position],
+          padding: const EdgeInsets.all(70),
+          maxZoom: 17,
+        ),
+      );
+      _showDetails(found.point, me, nearest: true);
+    } catch (_) {
+      _snack(
+        lang.t(
+          'No se pudo obtener tu ubicación. Intenta de nuevo al aire libre.',
+          'Could not get your location. Try again outdoors.',
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _searching = false);
+    }
+  }
+
+  void _snack(String text) {
+    if (mounted) showSnack(context, text);
+  }
+
   @override
   Widget build(BuildContext context) {
     final lang = ref.watch(langProvider);
-    final points = ref.watch(cleanPointsProvider).value ?? const [];
+    // Sin puntos en Firestore se muestran los puntos base.
+    final loaded = ref.watch(cleanPointsProvider).value ?? const [];
+    final points = loaded.isEmpty ? defaultCleanPoints : loaded;
     final me = ref.watch(userPositionProvider).value;
     const distance = Distance();
     final sorted = [...points];
@@ -67,6 +137,39 @@ class _MapScreenState extends ConsumerState<MapScreen> {
       ),
       body: Column(
         children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 10, 12, 0),
+            child: FilledButton.icon(
+              key: const ValueKey('punto-cercano'),
+              style: FilledButton.styleFrom(
+                minimumSize: const Size.fromHeight(50),
+                backgroundColor: ReciclameColors.green,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+              ),
+              onPressed: _searching ? null : () => _findNearest(points),
+              icon: _searching
+                  ? const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2.5,
+                        color: Colors.white,
+                      ),
+                    )
+                  : const Icon(Icons.near_me),
+              label: Text(
+                _searching
+                    ? lang.t('Buscando tu ubicación…', 'Finding your location…')
+                    : lang.t(
+                        'Buscar punto de reciclaje más cercano a mi posición',
+                        'Find the nearest recycling point to me',
+                      ),
+                textAlign: TextAlign.center,
+              ),
+            ),
+          ),
           SizedBox(
             height: 52,
             child: ListView(
@@ -107,15 +210,38 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                     for (final p in points)
                       Marker(
                         point: p.position,
-                        width: 44,
-                        height: 44,
+                        width: p.id == _nearestId ? 60 : 44,
+                        height: p.id == _nearestId ? 60 : 44,
                         child: GestureDetector(
                           onTap: () => _showDetails(p, me),
-                          child: const Icon(
-                            Icons.recycling,
-                            color: ReciclameColors.green,
-                            size: 38,
-                          ),
+                          // El más cercano se destaca en naranjo y grande.
+                          child: p.id == _nearestId
+                              ? Container(
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFF97316),
+                                    shape: BoxShape.circle,
+                                    border: Border.all(
+                                      color: Colors.white,
+                                      width: 3,
+                                    ),
+                                    boxShadow: const [
+                                      BoxShadow(
+                                        color: Colors.black38,
+                                        blurRadius: 8,
+                                      ),
+                                    ],
+                                  ),
+                                  child: const Icon(
+                                    Icons.recycling,
+                                    color: Colors.white,
+                                    size: 34,
+                                  ),
+                                )
+                              : const Icon(
+                                  Icons.recycling,
+                                  color: ReciclameColors.green,
+                                  size: 38,
+                                ),
                         ),
                       ),
                     if (me != null)
@@ -154,7 +280,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
     );
   }
 
-  void _showDetails(CleanPoint p, LatLng? me) {
+  void _showDetails(CleanPoint p, LatLng? me, {bool nearest = false}) {
     final lang = ref.read(langProvider);
     final meters = me == null ? null : const Distance()(me, p.position);
     showModalBottomSheet<void>(
@@ -165,6 +291,25 @@ class _MapScreenState extends ConsumerState<MapScreen> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            if (nearest)
+              Container(
+                margin: const EdgeInsets.only(bottom: 8),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFFEDD5),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Text(
+                  lang.t('📍 El más cercano a ti', '📍 Nearest to you'),
+                  style: const TextStyle(
+                    color: Color(0xFF9A3412),
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
             Text(p.name, style: Theme.of(c).textTheme.titleLarge),
             const SizedBox(height: 6),
             if (p.materials.isNotEmpty) Text(p.materials.join(', ')),
@@ -182,9 +327,10 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                   const Icon(Icons.near_me, size: 16),
                   const SizedBox(width: 4),
                   Text(
-                    meters < 1000
-                        ? '${meters.round()} m ${lang.t('de tu ubicación', 'from you')}'
-                        : '${(meters / 1000).toStringAsFixed(1)} km ${lang.t('de tu ubicación', 'from you')}',
+                    '${formatDistance(meters)} '
+                    '${lang.t('de tu ubicación', 'from you')}'
+                    // Unos 80 m por minuto caminando.
+                    ' · ~${(meters / 80).ceil()} min ${lang.t('a pie', 'walking')}',
                   ),
                 ],
               ),
